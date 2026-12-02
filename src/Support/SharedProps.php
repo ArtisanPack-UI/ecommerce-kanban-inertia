@@ -68,6 +68,7 @@ final class SharedProps
                 'namePrefix' => KanbanRoutes::prefix(),
                 'base'       => KanbanRoutes::has( 'boards.index' ) ? KanbanRoutes::url( 'boards.index' ) : url( KanbanRoutes::pathPrefix() ),
             ],
+            'layout'    => Layout::props(),
             'toasts'    => Toasts::pull(),
         ];
 

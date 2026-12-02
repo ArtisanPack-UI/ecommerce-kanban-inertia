@@ -85,9 +85,23 @@ Every board page receives `ecommerceKanban` (typed as `EcommerceKanbanSharedProp
 | `direction` | `'ltr' \| 'rtl'` | The locale's text direction |
 | `routes.namePrefix` | `string` | The route-name prefix, such as `artisanpack.ecommerce.kanban.` |
 | `routes.base` | `string` | The board picker URL |
+| `layout.name` | `string` | The layout to draw: `standalone`, `admin`, or a host's own |
+| `layout.pickerUrl` | `string \| null` | Where the brand links (the picker, always listing); null leaves the brand unlinked |
 | `toasts` | `KanbanToast[]` | Toasts queued by the previous request, shown once |
 
 Feature areas add their own keys as they are ported; the `ap.ecommerceKanbanInertia.sharedProps` filter adds more. Type a page's props with `KanbanPageProps<TProps>`.
+
+## Layouts
+
+Board pages render in the layout named by `ecommerceKanban.layout.name`, picked on the server from the `layout` config key:
+
+- the configured name, when one is set;
+- `admin`, the ecommerce admin's shell, when ecommerce-admin-inertia is installed and active;
+- `standalone` otherwise.
+
+The front end looks the name up in its `layouts` registry and draws the standalone layout for a name with nothing registered. The standalone layout is ecommerce-kanban-livewire's: a skip link to `#ecommerce-kanban-content` as the first tab stop, a Navbar (`ec-kb-standalone-nav`) with the brand tile (the kanban glyph and "Kanban", linked to `layout.pickerUrl`) and the theme toggle, the page in `<main id="ecommerce-kanban-content" class="ec-kb-standalone-main" tabindex="-1">`, and the toaster.
+
+The root view loads `inertia.entry`. Add your own entries (a stylesheet that loads the design system, say) with the `ap.ecommerceKanbanInertia.layout.viteEntries` filter.
 
 ## Extending the board from JavaScript
 

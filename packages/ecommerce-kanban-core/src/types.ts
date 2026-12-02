@@ -19,6 +19,22 @@ export interface KanbanToast {
 }
 
 /**
+ * The layout a board page renders in (`Support\Layout`).
+ *
+ * @since 1.0.0
+ */
+export interface KanbanLayout {
+  /**
+   * The layout's name: `standalone`, `admin`, or a name a host registered
+   * in the `layouts` registry. Draw the standalone layout for a name with
+   * nothing registered.
+   */
+  name: string;
+  /** The board picker URL the brand links to; null leaves the brand unlinked. */
+  pickerUrl: string | null;
+}
+
+/**
  * The `ecommerceKanban` prop shared with every board page.
  *
  * @since 1.0.0
@@ -35,6 +51,8 @@ export interface EcommerceKanbanSharedProps {
     /** The board picker URL. */
     base: string;
   };
+  /** The layout the page renders in. */
+  layout: KanbanLayout;
   /** Toasts to show once, queued by the previous request. */
   toasts: KanbanToast[];
   /** Keys added by the `ap.ecommerceKanbanInertia.sharedProps` filter. */

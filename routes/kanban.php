@@ -34,4 +34,5 @@ Route::prefix( KanbanRoutes::pathPrefix() )
     ->name( KanbanRoutes::prefix() )
     ->group( static function (): void {
         Route::get( '/', [ BoardScreenController::class, 'index' ] )->name( 'boards.index' );
+        Route::get( 'boards/{board}', [ BoardScreenController::class, 'show' ] )->whereNumber( 'board' )->name( 'boards.show' );
     } );

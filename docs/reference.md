@@ -33,6 +33,11 @@ Filters and actions fired with `artisanpack-ui/hooks`. They keep the Livewire bo
 | Hook | Arguments | Returns | When |
 |---|---|---|---|
 | `ap.ecommerceKanbanInertia.sharedProps` | `array $props`, `Request $request` | `array` | Builds the `ecommerceKanban` prop every page receives. |
+| `ap.ecommerceKanbanInertia.boardUrl` | `?string $url`, `KanbanBoard $board`, `array $query` | `?string` | A board's URL, for a host that serves the board pages itself. |
+| `ap.ecommerceKanbanInertia.pickerUrl` | `?string $url` | `?string` | The board picker's URL (the layout's brand link); null leaves the brand unlinked. |
+| `ap.ecommerceKanbanInertia.layout.viteEntries` | `array $entries` | `array` | The Vite entries the root view loads; `[ inertia.entry ]` by default. Return an empty array to load nothing. |
+
+The hook names are constants on `Support\Hooks`.
 
 ### Client hooks
 
@@ -56,7 +61,8 @@ Every route sits under `board.route_prefix`, is named under `board.route_name_pr
 
 | Method | Path | Name | Page |
 |---|---|---|---|
-| GET | `/ecommerce-kanban` | `artisanpack.ecommerce.kanban.boards.index` | `EcommerceKanban/Boards/Index` |
+| GET | `/ecommerce-kanban` | `artisanpack.ecommerce.kanban.boards.index` | `EcommerceKanban/Boards/Index`; redirects to the last opened (or only) board unless `pick=1` |
+| GET | `/ecommerce-kanban/boards/{board}` | `artisanpack.ecommerce.kanban.boards.show` | `EcommerceKanban/Boards/Show` |
 
 ## Middleware
 
@@ -84,6 +90,13 @@ All under `ArtisanPackUI\EcommerceKanbanInertia`.
 | `EcommerceKanbanInertiaServiceProvider` | `VERSION`, `PACKAGE_NAME`, `CONFIG_KEY`, `VIEW_NAMESPACE`, `LANG_NAMESPACE`, `MENU_KEY`, `satelliteDescriptor()`, `routesEnabled()` |
 | `Inertia\Pages` | Page name constants (`PREFIX`, `BOARDS_INDEX`, `BOARDS_SHOW`) and `isKanbanPage( $name )` |
 | `Support\KanbanRoutes` | `prefix()`, `name( $name )`, `has( $name )`, `url( $name, $parameters, $absolute )`, `pathPrefix()` |
+| `Support\BoardUrls` | `show( $board, $query )`, `picker()`: board and picker URLs, through the `boardUrl` and `pickerUrl` filters |
+| `Support\LastBoard` | `remember( $user, $board )`, `id( $user )`: the board a user last opened, kept in their session |
+| `Support\Layout` | `name()`, `props()`, `viteEntries()`, `adminInstalled()` |
+| `Support\Hooks` | The server hook names |
+| `Queries\BoardsQuery` | `visibleTo( $user, $withCounts )`: the active boards a user may view, in position order |
+| `Queries\VisibleCards` | The cards the engine's `ap.ecommerce.kanban.cardQuery` filter leaves visible: `query()`, `assignment()`, `orderIds()`, `ids()`, `count()` |
+| `Inertia\Presenters\BoardPickerPresenter` | `present( $boards, $lastBoardId )`, `board( $board, $lastBoardId )` |
 | `Support\AdminLinks` | URLs of the ecommerce admin's screens (`createBoardUrl()`, `orderUrl()`, `boardEditUrl()`, `automationUrl()`), or null without the admin |
 | `Support\Authorization` | `allows( $user, $ability, $subject )`, `canOpenBoard( $user, $board )` |
 | `Support\SharedProps` | `KEY`, `FILTER`, `resolve( $request )` |
@@ -154,6 +167,9 @@ From `@artisanpack-ui/ecommerce-kanban-core`.
 | `EcommerceKanbanSharedProps` | The `ecommerceKanban` prop |
 | `KanbanPageProps<TProps>` | A page's props plus the shared ones |
 | `KanbanToast` | A queued toast |
+| `KanbanLayout` | The `layout` shared prop: `name` and `pickerUrl` |
+| `BoardsIndexPageProps`, `BoardsIndexProps`, `BoardPickerBoard` | The board picker's props |
+| `BoardsShowPageProps`, `BoardsShowProps`, `BoardSummary` | A board page's props |
 
 ### Stylesheet
 

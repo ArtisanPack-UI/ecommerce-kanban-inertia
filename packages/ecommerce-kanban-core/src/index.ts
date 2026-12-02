@@ -54,4 +54,18 @@ export type {
   RegistryEntry,
 } from './registry';
 
-export type { EcommerceKanbanSharedProps, KanbanPageProps, KanbanToast } from './types';
+export type {
+  EcommerceKanbanSharedProps,
+  KanbanLayout,
+  KanbanPageProps,
+  KanbanToast,
+} from './types';
+
+export type {
+  BoardPickerBoard,
+  BoardSummary,
+  BoardsIndexPageProps,
+  BoardsIndexProps,
+  BoardsShowPageProps,
+  BoardsShowProps,
+} from './boards';
