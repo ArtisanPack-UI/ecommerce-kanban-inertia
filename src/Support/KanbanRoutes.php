@@ -40,6 +40,16 @@ final class KanbanRoutes
     public const DEFAULT_PREFIX = 'artisanpack.ecommerce.kanban.';
 
     /**
+     * The pattern of an id in a route: up to 18 digits, so every match fits
+     * a PHP integer and a longer one is a 404 rather than an error.
+     *
+     * @since 1.0.0
+     *
+     * @var string
+     */
+    public const ID_PATTERN = '[0-9]{1,18}';
+
+    /**
      * The configured route-name prefix, always ending in a dot.
      *
      * @since 1.0.0

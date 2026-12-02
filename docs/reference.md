@@ -126,7 +126,7 @@ All under `ArtisanPackUI\EcommerceKanbanInertia`.
 |---|---|
 | `EcommerceKanbanInertiaServiceProvider` | `VERSION`, `PACKAGE_NAME`, `CONFIG_KEY`, `VIEW_NAMESPACE`, `LANG_NAMESPACE`, `MENU_KEY`, `satelliteDescriptor()`, `routesEnabled()` |
 | `Inertia\Pages` | Page name constants (`PREFIX`, `BOARDS_INDEX`, `BOARDS_SHOW`) and `isKanbanPage( $name )` |
-| `Support\KanbanRoutes` | `prefix()`, `name( $name )`, `has( $name )`, `url( $name, $parameters, $absolute )`, `pathPrefix()` |
+| `Support\KanbanRoutes` | `prefix()`, `name( $name )`, `has( $name )`, `url( $name, $parameters, $absolute )`, `pathPrefix()`; `ID_PATTERN`, the route pattern of an id (up to 18 digits) |
 | `Support\BoardUrls` | `show( $board, $query )`, `picker()`: board and picker URLs, through the `boardUrl` and `pickerUrl` filters |
 | `Support\LastBoard` | `remember( $user, $board )`, `id( $user )`: the board a user last opened, kept in their session |
 | `Support\Layout` | `name()`, `props()`, `viteEntries()`, `adminInstalled()` |

@@ -18,7 +18,7 @@ it( 'registers the board routes under the prefix with controller actions', funct
         ->and( $index->getActionName() )->toBe( BoardScreenController::class . '@index' )
         ->and( $show->uri() )->toBe( 'ecommerce-kanban/boards/{board}' )
         ->and( $show->getActionName() )->toBe( BoardScreenController::class . '@show' )
-        ->and( $show->wheres )->toBe( [ 'board' => '[0-9]+' ] )
+        ->and( $show->wheres )->toBe( [ 'board' => '[0-9]{1,18}' ] )
         ->and( $show->gatherMiddleware() )->toBe( [ 'web', 'auth', ThrottleKanbanMutations::class, HandleKanbanInertiaRequests::class ] );
 } );
 
@@ -105,3 +105,15 @@ it( 'sets the page direction from the locale', function ( string $locale, string
     'Portuguese (BR)' => [ 'pt_BR', '<html lang="pt-BR" dir="ltr" class="ec-kb-standalone">' ],
     'Japanese'        => [ 'ja', '<html lang="ja" dir="ltr" class="ec-kb-standalone">' ],
 ] );
+
+it( 'answers 404, not an error, for an id too long to be one', function (): void {
+    grantAbilities( [ 'kanbanBoard.viewAny', 'kanbanBoard.view', 'kanbanCard.move', 'kanbanBoard.update' ] );
+    [ $board ] = makeBoard( [ 1 ] );
+    $this->actingAs( makeUser() );
+    $huge      = '99999999999999999999';
+
+    $this->getJson( '/ecommerce-kanban/boards/' . $huge )->assertNotFound();
+    $this->getJson( '/ecommerce-kanban/boards/' . $board->id . '/cards/' . $huge . '/move' )->assertNotFound();
+    $this->getJson( '/ecommerce-kanban/boards/' . $board->id . '/columns/' . $huge . '/cards' )->assertNotFound();
+    $this->deleteJson( '/ecommerce-kanban/boards/' . $board->id . '/columns/' . $huge, [ 'token' => 'x' ] )->assertNotFound();
+} );
