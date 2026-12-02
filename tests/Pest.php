@@ -158,3 +158,20 @@ if ( ! function_exists( 'addCard' ) ) {
         ] );
     }
 }
+
+if ( ! function_exists( 'kanbanRoute' ) ) {
+    /**
+     * A board route's URL, by its name without the route-name prefix.
+     *
+     * @since 1.0.0
+     *
+     * @param  string                $name        The route name, such as `boards.cards.show`.
+     * @param  array<string, mixed>  $parameters  Route parameters and query values.
+     *
+     * @return string
+     */
+    function kanbanRoute( string $name, array $parameters = [] ): string
+    {
+        return route( 'artisanpack.ecommerce.kanban.' . $name, $parameters );
+    }
+}

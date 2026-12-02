@@ -49,7 +49,7 @@ Actions fired with `doAction()`:
 | `ap.ecommerceKanbanInertia.boardRendered` | `KanbanBoard $board`, `array $columns`, `?Authenticatable $user` | After a board page's props are built; `$columns` is what it shows. |
 | `ap.ecommerceKanbanInertia.cardMoveFailed` | `string $code`, `?Order $order`, `?KanbanColumn $column`, `KanbanBoard $board`, `?Authenticatable $user` | When the board refuses, or the engine rejects, a move (`wip-limit-reached`, `not-on-board`, …). |
 
-The hook names are constants on `Support\Hooks`.
+The hook names are constants on `Support\Hooks`. The card slide-out, the automations panel, the widget picker and real-time sync add none, as in the Livewire board.
 
 The board also reads two of the engine's hooks, as the Livewire board does: `ap.ecommerce.kanban.cardQuery` decides which cards a board shows (the visible and matching counts, the filter options and every card action follow it, while a column's WIP total, `count`, still includes the cards it hides), and `ap.ecommerce.kanban.orderTags` supplies the tags the filter bar offers.
 
@@ -90,7 +90,7 @@ The JSON routes the board screens call sit under `boards/{board}`, named under `
 | GET | `orders` | `orders.search` | `kanbanBoard.update` | "Add order" search (`q`) and the columns an order can go in |
 | POST | `cards` | `cards.store` | `kanbanBoard.update` | Adds `order` to `column` or the entry column |
 | GET | `cards/{order}/move` | `cards.move-options` | `kanbanCard.move` | The "Move to…" dialog's columns and cards (`column` picks the target) |
-| POST | `cards/{order}/move` | `cards.move` | `kanbanCard.move` | Moves a card: `column`, `position` (`top`, `bottom`, `after`, `before`), `after_order` / `before_order`, `confirmed` |
+| POST | `cards/{order}/move` | `cards.move` | `kanbanCard.move` | Moves a card: `column`, `position` (`top`, `bottom`, `after`, `before`), `after_order` / `before_order`, `confirmed`, `live_feedback`; answers with the automations it ran as one `toast` |
 | GET | `cards/{order}/removal` | `cards.removal` | `kanbanBoard.update` | Opens "Remove from board": the order number and a one-time token |
 | DELETE | `cards/{order}` | `cards.destroy` | `kanbanBoard.update` | Removes a card with the removal's `token`, once |
 | POST | `columns` | `columns.store` | `kanbanBoard.update` | Adds a column for `substatus_id` |
@@ -98,6 +98,19 @@ The JSON routes the board screens call sit under `boards/{board}`, named under `
 | PUT | `columns/{column}` | `columns.update` | `kanbanBoard.update` | Saves `label_override`, `color_override`, `icon_override`, `wip_limit` |
 | GET | `columns/{column}/deletion` | `columns.deletion` | `kanbanBoard.update` | Opens "Remove column": its card count, where the cards can go and a one-time token |
 | DELETE | `columns/{column}` | `columns.destroy` | `kanbanBoard.update` | Removes a column with the `token`, moving its cards to `move_to` (also needs `kanbanCard.move`; `confirm_exit` for an exit column) |
+| GET | `cards/{order}` | `cards.show` | `kanbanBoard.view`, `order.view` | The card slide-out (404 for a card that isn't on the board or that the card query hides); `announced` reads out a change of status or column |
+| GET | `cards/{order}/assignments/columns` | `cards.assignments.columns` | `kanbanBoard.view`, `order.view` | The columns "Add to board" offers on `board`, when the order can go on it |
+| POST | `cards/{order}/assignments` | `cards.assignments.store` | `kanbanBoard.update` on the target | Adds the order to `board`, in `column` or the entry column |
+| GET | `automations` | `automations.index` | `kanbanBoard.view` | The automations panel, for the board or `column` |
+| PUT | `automations/{automation}` | `automations.update` | `kanbanBoard.update` | Sets whether an automation runs (`active`) |
+| GET | `automations/{automation}/deletion` | `automations.deletion` | `kanbanBoard.update` | Opens an automation's delete confirmation: its row and a one-time token |
+| DELETE | `automations/{automation}` | `automations.destroy` | `kanbanBoard.update` | Deletes an automation with the `token`, once |
+| GET | `widgets` | `widgets.show` | `kanbanBoard.update` | Opens the card widget picker for `column`, or the board default |
+| POST | `widgets/preview` | `widgets.preview` | `kanbanBoard.update` | The picker's data for an unsaved list (`column`, `entries`); not counted by the limiter |
+| PUT | `widgets` | `widgets.update` | `kanbanBoard.update` | Saves the list (`column`, `entries`) through the engine; its messages come back on `entries.*` |
+| GET | `poll` | `poll` | `kanbanBoard.view` | The board's fingerprints, for the polling fallback |
+| GET | `cards` | `cards.index` | `kanbanBoard.view` | The cards of `orders[]` after `card-updated` broadcasts, or `refresh` when the board should reload |
+| POST | `automation-feedback` | `automation-feedback` | `kanbanBoard.view` | One toast for the automation broadcasts about a card this browser moved (`order`, `fired[]`, `failed[]`); not counted by the limiter |
 
 Writes answer an Inertia visit by going back to the page with a toast, and a JSON request with `{ status, message }`. Every route also needs `kanbanBoard.view` on the board (404 for a switched-off board the user can't edit). Reads are not counted toward the mutation limiter; writes are.
 
@@ -146,14 +159,20 @@ All under `ArtisanPackUI\EcommerceKanbanInertia`.
 | `Support\Statuses` | Status labels, tones and options; `EXIT` |
 | `Support\Icons` | `name( $name )`: a design-system icon name |
 | `Support\SafeUrl` | `of( $url )`: http(s), mailto or relative links only |
-| `Support\Automations` | `countsInto( $board )` |
-| `Queries\ColumnCardsQuery` | `counts( $board, $columns, $filters )`, `cards( $column, $limit, $filters )` |
+| `Support\Automations` | `countsInto( $board )`, `triggerLabel( $key )`, `conditionsSummary( $tree )` |
+| `Support\AutomationFeedback` | One toast for a move's automations: `start( $live )`, `sinceMove( $order, $board, $since )`, `fromBroadcast( $board, $orderId, $fired, $failed )` |
+| `Support\CardDetailPresenter` | The slide-out's order view: `present( $order, $board, $user )`, `timeline()`, `describe()`, `marker()`, `address()` |
+| `Support\Realtime` | `props( $board, $user )`: the `realtime` prop; `signatures( $board, $columns )`, `shape()`: the polling fingerprints |
+| `Queries\ColumnCardsQuery` | `counts( $board, $columns, $filters )`, `cards( $column, $limit, $filters )`, `signatures( $board, $columns )` |
+| `Inertia\Presenters\CardDrawerPresenter` | `present( $board, $order, $user, $announced )`, `refusal()`, `refusalMessage()`, `assignableBoards()`, `addColumns()` |
+| `Inertia\Presenters\AutomationsPanelPresenter` | `present( $board, $column, $canUpdate )`, `row()`, `labels()` |
+| `Inertia\Presenters\WidgetPickerPresenter` | `present( $entries )`, `storedEntries()`, `storedList( $entries )`, `normalize()`; `FIELD_TYPES` |
 | `Inertia\Presenters\BoardEditPresenter` | `present( $board, $columns )`: the `edit` prop |
-| `Inertia\Presenters\BoardPresenter` | `present()`, `presentColumns()`, `perColumn()`, `dragMessages()`; `MAX_CARDS_PER_COLUMN`, `MOVE_AFTER_LIMIT` |
+| `Inertia\Presenters\BoardPresenter` | `present()`, `presentColumns()`, `presentCard()`, `perColumn()`, `dragMessages()`; `MAX_CARDS_PER_COLUMN`, `MOVE_AFTER_LIMIT` |
 | `Support\AdminLinks` | URLs of the ecommerce admin's screens (`createBoardUrl()`, `orderUrl()`, `boardEditUrl()`, `automationUrl()`), or null without the admin |
 | `Support\Authorization` | `allows( $user, $ability, $subject )`, `canOpenBoard( $user, $board )` |
 | `Support\SharedProps` | `KEY`, `FILTER`, `resolve( $request )` |
-| `Support\Toasts` | `success()`, `warning()`, `error()`, `push( $color, $title, $description )`, `pull()` |
+| `Support\Toasts` | `success()`, `warning()`, `error()`, `push( $color, $title, $description, $duration )`, `pushToast( $toast )`, `pull()` |
 | `Support\Translations` | `catalogue( $locale )`, `json( $locale )`, `direction( $locale )`, `htmlLang( $locale )`, `flush()` |
 | `Testing\DemoStore` | `OPTIONS`, `seed( $fresh )`: the fixed demo store (with its kanban board) shared by tests, stories and the parity gates |
 
@@ -213,6 +232,16 @@ From `@artisanpack-ui/ecommerce-kanban-core`.
 | `ClientRegistry`, `EcommerceKanbanRegistries`, `RegistryEntry`, `RegisterOptions` | Types | The registry contracts: `widgetViews` and `layouts` |
 | `EcommerceKanbanHookName` | Type | A client hook name |
 
+### Real-time sync
+
+| Export | Kind | What it is |
+|---|---|---|
+| `routeBoardEvent(event, context)` | Function | What to do with an engine broadcast: ignore it (another board, or the echo of the viewer's own move), re-read columns, re-read a card, collect automation feedback, or reload; and whether it cancels a drag |
+| `diffSignatures(previous, next)` | Function | Compares a poll's fingerprints: reload the board, or the columns that changed |
+| `connectionState(options)` | Function | `live`, `polling`, `offline` or `off`, for the connection indicator |
+| `BOARD_EVENT_TYPES`, `COLUMN_EVENT_TYPES`, `DRAG_CANCELLING_EVENT_TYPES` | Constants | The engine's event types, and the ones that name columns or cancel a drag |
+| `KanbanRealtime`, `KanbanSignatures`, `KanbanBoardEvent`, `KanbanBoardEventType`, `KanbanConnection`, `BoardEventRoute`, `SignatureDiff` | Types | The `realtime` and `signatures` props, a broadcast's body, and the helpers' answers |
+
 ### Prop types
 
 | Export | What it is |
@@ -230,6 +259,10 @@ From `@artisanpack-ui/ecommerce-kanban-core`.
 | `ColumnCardsResponse`, `FilterOptionsResponse`, `OrderSearchResponse` | The JSON reads |
 | `AddOrderPayload`, `RemovalResponse`, `AssignmentResponse` | "Add order" and "Remove from board" |
 | `BoardEdit`, `BoardEditColumn`, `ColumnForm`, `ReorderColumnsPayload`, `ColumnDeletionResponse`, `DeleteColumnPayload`, `ColumnWriteResponse` | "Edit board" mode and the column dialogs |
+| `CardDetailResponse`, `KanbanCardDetail`, `KanbanOrderState`, `KanbanTimelineEntry`, `AddColumnsResponse`, `AddToBoardPayload`, `AddToBoardResponse` | The card slide-out and "Add to board" |
+| `AutomationsPanelResponse`, `KanbanAutomationGroup`, `KanbanAutomationRow`, `AutomationDeletionResponse`, `AutomationWriteResponse` | The automations panel |
+| `WidgetPickerResponse`, `KanbanWidgetEntry`, `KanbanWidgetRow`, `KanbanWidgetField`, `KanbanWidgetCatalogEntry`, `WidgetListPayload`, `WidgetSaveResponse` | The card widget picker |
+| `CardRefreshResponse`, `AutomationFeedbackPayload`, `AutomationFeedbackResponse` | The sync reads |
 
 ### Stylesheet
 

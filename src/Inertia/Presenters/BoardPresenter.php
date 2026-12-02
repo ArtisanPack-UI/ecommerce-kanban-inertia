@@ -15,6 +15,7 @@ namespace ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters;
 
 use ArtisanPackUI\Ecommerce\Models\KanbanBoard;
 use ArtisanPackUI\Ecommerce\Models\KanbanColumn;
+use ArtisanPackUI\Ecommerce\Models\OrderBoardAssignment;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\BoardsQuery;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\ColumnCardsQuery;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Authorization;
@@ -27,6 +28,7 @@ use ArtisanPackUI\EcommerceKanbanInertia\Support\CardPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Hooks;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Icons;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\KanbanRoutes;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\Realtime;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Statuses;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
@@ -36,7 +38,9 @@ use Illuminate\Database\Eloquent\Collection;
  * `@artisanpack-ui/ecommerce-kanban-core`), as ecommerce-kanban-livewire's
  * `Board` component renders them: the header (board switcher, toolbar), the
  * filter bar, the columns with their first page of cards, and what the user
- * may do. Runs the `boardRendered` action with the columns it shows.
+ * may do, with the real-time settings and the fingerprints the polling
+ * fallback compares with. Runs the `boardRendered` action with the columns
+ * it shows.
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia
@@ -62,6 +66,33 @@ final class BoardPresenter
      * @var int
      */
     public const MOVE_AFTER_LIMIT = 50;
+
+    /**
+     * The card presenter, once resolved.
+     *
+     * @since 1.0.0
+     *
+     * @var CardPresenter|null
+     */
+    private ?CardPresenter $cardPresenter = null;
+
+    /**
+     * The card actions builder, once made.
+     *
+     * @since 1.0.0
+     *
+     * @var CardActions|null
+     */
+    private ?CardActions $cardActions = null;
+
+    /**
+     * Whether the user may move cards and edit the board, once checked.
+     *
+     * @since 1.0.0
+     *
+     * @var array{move: bool, edit: bool}|null
+     */
+    private ?array $abilities = null;
 
     /**
      * Creates the presenter.
@@ -143,11 +174,18 @@ final class BoardPresenter
             ],
             'dragMessages'  => self::dragMessages(),
             'edit'          => $canEdit ? BoardEditPresenter::present( $board, $this->columns ) : null,
+            'realtime'      => Realtime::props( $board, $this->user ),
+            'signatures'    => Realtime::signatures( $board, $this->columns ),
             'urls'          => [
-                'customers'   => KanbanRoutes::url( 'boards.filters.customers', [ 'board' => $board->id ] ),
-                'products'    => KanbanRoutes::url( 'boards.filters.products', [ 'board' => $board->id ] ),
-                'orderSearch' => $canEdit ? KanbanRoutes::url( 'boards.orders.search', [ 'board' => $board->id ] ) : null,
-                'addOrder'    => $canEdit ? KanbanRoutes::url( 'boards.cards.store', [ 'board' => $board->id ] ) : null,
+                'customers'          => KanbanRoutes::url( 'boards.filters.customers', [ 'board' => $board->id ] ),
+                'products'           => KanbanRoutes::url( 'boards.filters.products', [ 'board' => $board->id ] ),
+                'orderSearch'        => $canEdit ? KanbanRoutes::url( 'boards.orders.search', [ 'board' => $board->id ] ) : null,
+                'addOrder'           => $canEdit ? KanbanRoutes::url( 'boards.cards.store', [ 'board' => $board->id ] ) : null,
+                'automations'        => KanbanRoutes::url( 'boards.automations.index', [ 'board' => $board->id ] ),
+                'widgets'            => $canEdit ? KanbanRoutes::url( 'boards.widgets.show', [ 'board' => $board->id ] ) : null,
+                'poll'               => KanbanRoutes::url( 'boards.poll', [ 'board' => $board->id ] ),
+                'refreshCards'       => KanbanRoutes::url( 'boards.cards.index', [ 'board' => $board->id ] ),
+                'automationFeedback' => KanbanRoutes::url( 'boards.automation-feedback', [ 'board' => $board->id ] ),
             ],
         ];
     }
@@ -170,9 +208,6 @@ final class BoardPresenter
         $filters     = $this->filters->cardFilters();
         $filtered    = ! $filters->isEmpty();
         $automations = Automations::countsInto( $this->board );
-        $presenter   = app( CardPresenter::class );
-        $actions     = new CardActions( $this->board, $this->user );
-        $canMove     = Authorization::allows( $this->user, 'kanbanCard.move', $this->board );
         $canEdit     = Authorization::allows( $this->user, 'kanbanBoard.update', $this->board );
         $presented   = [];
 
@@ -183,11 +218,7 @@ final class BoardPresenter
 
             if ( $count > 0 ) {
                 foreach ( ColumnCardsQuery::cards( $column, $limit, $filters ) as $card ) {
-                    $cards[] = [
-                        ...$presenter->present( $card, $column ),
-                        'actions' => $actions->for( $card->order, $column ),
-                        'urls'    => $this->cardUrls( (int) $card->order_id, $canMove, $canEdit ),
-                    ];
+                    $cards[] = $this->presentCard( $card, $column );
                 }
             }
 
@@ -205,12 +236,41 @@ final class BoardPresenter
                 'cards'       => $cards,
                 'hasMore'     => $count > count( $cards ) && count( $cards ) < self::MAX_CARDS_PER_COLUMN,
                 'urls'        => [
-                    'cards' => KanbanRoutes::url( 'boards.columns.cards', [ 'board' => $this->board->id, 'column' => $id ] ),
+                    'cards'       => KanbanRoutes::url( 'boards.columns.cards', [ 'board' => $this->board->id, 'column' => $id ] ),
+                    'automations' => KanbanRoutes::url( 'boards.automations.index', [ 'board' => $this->board->id, 'column' => $id ] ),
+                    'widgets'     => $canEdit ? KanbanRoutes::url( 'boards.widgets.show', [ 'board' => $this->board->id, 'column' => $id ] ) : null,
                 ],
             ];
         }
 
         return $presented;
+    }
+
+    /**
+     * A card as the board shows it: the presented card with its actions and
+     * the endpoints the user may call.
+     *
+     * @since 1.0.0
+     *
+     * @param  OrderBoardAssignment  $card    The card, with its order.
+     * @param  KanbanColumn          $column  The column it is in.
+     *
+     * @return array<string, mixed>
+     */
+    public function presentCard( OrderBoardAssignment $card, KanbanColumn $column ): array
+    {
+        $this->cardPresenter ??= app( CardPresenter::class );
+        $this->cardActions ??= new CardActions( $this->board, $this->user );
+        $this->abilities ??= [
+            'move' => Authorization::allows( $this->user, 'kanbanCard.move', $this->board ),
+            'edit' => Authorization::allows( $this->user, 'kanbanBoard.update', $this->board ),
+        ];
+
+        return [
+            ...$this->cardPresenter->present( $card, $column ),
+            'actions' => $this->cardActions->for( $card->order, $column ),
+            'urls'    => $this->cardUrls( (int) $card->order_id, $this->abilities['move'], $this->abilities['edit'] ),
+        ];
     }
 
     /**
@@ -297,13 +357,14 @@ final class BoardPresenter
      * @param  bool  $canMove  Whether the user may move cards.
      * @param  bool  $canEdit  Whether the user may edit the board.
      *
-     * @return array{move: string|null, moveOptions: string|null, removal: string|null, remove: string|null}
+     * @return array{detail: string, move: string|null, moveOptions: string|null, removal: string|null, remove: string|null}
      */
     private function cardUrls( int $orderId, bool $canMove, bool $canEdit ): array
     {
         $parameters = [ 'board' => $this->board->id, 'order' => $orderId ];
 
         return [
+            'detail'      => KanbanRoutes::url( 'boards.cards.show', $parameters ),
             'move'        => $canMove ? KanbanRoutes::url( 'boards.cards.move', $parameters ) : null,
             'moveOptions' => $canMove ? KanbanRoutes::url( 'boards.cards.move-options', $parameters ) : null,
             'removal'     => $canEdit ? KanbanRoutes::url( 'boards.cards.removal', $parameters ) : null,

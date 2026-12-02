@@ -28,3 +28,15 @@ it( 'drops malformed session entries', function (): void {
 
     expect( Toasts::pull() )->toBe( [ [ 'title' => 'Kept', 'description' => null, 'color' => 'success' ] ] );
 } );
+
+it( 'keeps a toast\'s duration only when one is given', function (): void {
+    Toasts::push( 'error', 'Failed', 'Twice', 10000 );
+    Toasts::pushToast( [ 'title' => 'Ran', 'color' => 'success' ] );
+    Toasts::pushToast( [ 'title' => 'Slow', 'description' => 'Later', 'color' => 'warning', 'duration' => 5000 ] );
+
+    expect( Toasts::pull() )->toBe( [
+        [ 'title' => 'Failed', 'description' => 'Twice', 'color' => 'error', 'duration' => 10000 ],
+        [ 'title' => 'Ran', 'description' => null, 'color' => 'success' ],
+        [ 'title' => 'Slow', 'description' => 'Later', 'color' => 'warning', 'duration' => 5000 ],
+    ] );
+} );

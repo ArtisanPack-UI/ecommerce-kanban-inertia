@@ -17,7 +17,9 @@ namespace ArtisanPackUI\EcommerceKanbanInertia\Http\Requests;
  * Moves the `{order}` card to `column`, at `position`: `top`, `bottom`,
  * `after` the card of `after_order`, or `before` the card of
  * `before_order` (a drop between two cards sends one of the last two).
- * `confirmed` acknowledges a move into an exit column. Needs
+ * `confirmed` acknowledges a move into an exit column. `live_feedback`
+ * says the page gets automation feedback from the engine's broadcasts, so
+ * the move doesn't read it from the order timeline. Needs
  * `kanbanCard.move`.
  *
  * Whether the column and the neighbouring card are on the board is decided
@@ -41,11 +43,12 @@ class MoveCardRequest extends BoardRequest
     public function rules(): array
     {
         return [
-            'column'       => [ 'required', 'integer' ],
-            'position'     => [ 'required', 'in:top,bottom,after,before' ],
-            'after_order'  => [ 'required_if:position,after', 'nullable', 'integer' ],
-            'before_order' => [ 'required_if:position,before', 'nullable', 'integer' ],
-            'confirmed'    => [ 'sometimes', 'boolean' ],
+            'column'        => [ 'required', 'integer' ],
+            'position'      => [ 'required', 'in:top,bottom,after,before' ],
+            'after_order'   => [ 'required_if:position,after', 'nullable', 'integer' ],
+            'before_order'  => [ 'required_if:position,before', 'nullable', 'integer' ],
+            'confirmed'     => [ 'sometimes', 'boolean' ],
+            'live_feedback' => [ 'sometimes', 'boolean' ],
         ];
     }
 

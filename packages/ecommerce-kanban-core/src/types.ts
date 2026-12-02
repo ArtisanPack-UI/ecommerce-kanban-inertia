@@ -16,6 +16,8 @@ export interface KanbanToast {
   title: string;
   description: string | null;
   color: 'success' | 'warning' | 'error' | 'info';
+  /** How long (ms) it stays up; the toaster's default when absent. */
+  duration?: number;
 }
 
 /**
