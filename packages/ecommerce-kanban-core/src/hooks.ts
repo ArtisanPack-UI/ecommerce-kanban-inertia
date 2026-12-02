@@ -37,6 +37,18 @@ export const HOOKS = {
    * Filter, applied to each toast before it is shown: `(toast) => toast | null`.
    */
   toast: `${CLIENT_HOOK_PREFIX}toast`,
+
+  /**
+   * Action, fired when a card action that isn't the board's own (`open`,
+   * `move`, `remove`) is chosen: `({ event, orderId, columnId, boardId }) => void`.
+   */
+  cardAction: `${CLIENT_HOOK_PREFIX}cardAction`,
+
+  /**
+   * Action, fired when a header button from the `boardToolbar` hook is
+   * pressed: `({ event, boardId }) => void`.
+   */
+  toolbarAction: `${CLIENT_HOOK_PREFIX}toolbarAction`,
 } as const;
 
 /**

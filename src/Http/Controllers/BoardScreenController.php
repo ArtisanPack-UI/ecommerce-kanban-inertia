@@ -16,8 +16,10 @@ namespace ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers;
 use ArtisanPackUI\Ecommerce\Models\KanbanBoard;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Pages;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\BoardPickerPresenter;
+use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\BoardPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\BoardsQuery;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Authorization;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\BoardFilters;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\BoardUrls;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\LastBoard;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +78,8 @@ class BoardScreenController extends Controller
     }
 
     /**
-     * A board.
+     * A board (spec §7.2): its header, filter bar (read from the query
+     * string), and columns with their first page of cards.
      *
      * A switched-off board is hidden from the picker, so it is missing (404)
      * for anyone who can't edit it rather than forbidden, and opening one
@@ -100,13 +103,14 @@ class BoardScreenController extends Controller
             LastBoard::remember( $user, $board );
         }
 
-        return Inertia::render( Pages::BOARDS_SHOW, [
-            'board' => [
-                'id'       => (int) $board->id,
-                'key'      => (string) $board->key,
-                'name'     => (string) $board->name,
-                'isActive' => (bool) $board->is_active,
-            ],
-        ] );
+        $columns = $board->columns()->with( 'substatus' )->get();
+
+        foreach ( $columns as $column ) {
+            $column->setRelation( 'board', $board );
+        }
+
+        $presenter = new BoardPresenter( $board, $columns, BoardFilters::fromRequest( $board, $request ), $user );
+
+        return Inertia::render( Pages::BOARDS_SHOW, $presenter->present() );
     }
 }

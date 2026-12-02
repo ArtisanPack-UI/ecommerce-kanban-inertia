@@ -36,8 +36,22 @@ Filters and actions fired with `artisanpack-ui/hooks`. They keep the Livewire bo
 | `ap.ecommerceKanbanInertia.boardUrl` | `?string $url`, `KanbanBoard $board`, `array $query` | `?string` | A board's URL, for a host that serves the board pages itself. |
 | `ap.ecommerceKanbanInertia.pickerUrl` | `?string $url` | `?string` | The board picker's URL (the layout's brand link); null leaves the brand unlinked. |
 | `ap.ecommerceKanbanInertia.layout.viteEntries` | `array $entries` | `array` | The Vite entries the root view loads; `[ inertia.entry ]` by default. Return an empty array to load nothing. |
+| `ap.ecommerceKanbanInertia.widgetView` | `?string $view`, `string $key`, `array $payload` | `?string` | The client `widgetViews` registry key a card widget is drawn with; null draws the widget's own key. |
+| `ap.ecommerceKanbanInertia.cardActions` | `array $actions`, `Order $order`, `KanbanColumn $column`, `KanbanBoard $board` | `array` | A card's actions menu: `{ key, label, icon?, ability?, url?, event? }`. |
+| `ap.ecommerceKanbanInertia.filters` | `array $controls`, `KanbanBoard $board` | `array` | Extra filter bar controls: `{ key, label, type: toggle\|select\|text, options? }`, paired with the engine's `ap.ecommerce.kanban.cardQuery`. |
+| `ap.ecommerceKanbanInertia.boardToolbar` | `array $actions`, `KanbanBoard $board`, `?Authenticatable $user` | `array` | Extra board header buttons, in the card action shape. |
+| `ap.ecommerceKanbanInertia.cardClasses` | `array $classes`, `Order $order`, `KanbanColumn $column`, `KanbanBoard $board` | `array` | Extra CSS classes on a card. |
+
+Actions fired with `doAction()`:
+
+| Hook | Arguments | When |
+|---|---|---|
+| `ap.ecommerceKanbanInertia.boardRendered` | `KanbanBoard $board`, `array $columns`, `?Authenticatable $user` | After a board page's props are built; `$columns` is what it shows. |
+| `ap.ecommerceKanbanInertia.cardMoveFailed` | `string $code`, `?Order $order`, `?KanbanColumn $column`, `KanbanBoard $board`, `?Authenticatable $user` | When the board refuses, or the engine rejects, a move (`wip-limit-reached`, `not-on-board`, …). |
 
 The hook names are constants on `Support\Hooks`.
+
+The board also reads two of the engine's hooks, as the Livewire board does: `ap.ecommerce.kanban.cardQuery` decides which cards a board shows (and every count, option and action follows it), and `ap.ecommerce.kanban.orderTags` supplies the tags the filter bar offers.
 
 ### Client hooks
 
@@ -48,6 +62,8 @@ Fired with `@artisanpack-ui/hooks-js` by the React and Vue boards. The names are
 | `HOOKS.register` | `ap.ecommerceKanban.register` | Action | `registries: EcommerceKanbanRegistries` |
 | `HOOKS.pageProps` | `ap.ecommerceKanban.pageProps` | Filter | `props`, `pageName` |
 | `HOOKS.toast` | `ap.ecommerceKanban.toast` | Filter | `toast: KanbanToast`; return null to drop it |
+| `HOOKS.cardAction` | `ap.ecommerceKanban.cardAction` | Action | `{ event, orderId, columnId, boardId }`, for a card action that isn't the board's own |
+| `HOOKS.toolbarAction` | `ap.ecommerceKanban.toolbarAction` | Action | `{ event, boardId }`, for a header button from `boardToolbar` |
 
 ## Artisan commands
 
@@ -62,7 +78,23 @@ Every route sits under `board.route_prefix`, is named under `board.route_name_pr
 | Method | Path | Name | Page |
 |---|---|---|---|
 | GET | `/ecommerce-kanban` | `artisanpack.ecommerce.kanban.boards.index` | `EcommerceKanban/Boards/Index`; redirects to the last opened (or only) board unless `pick=1` |
-| GET | `/ecommerce-kanban/boards/{board}` | `artisanpack.ecommerce.kanban.boards.show` | `EcommerceKanban/Boards/Show` |
+| GET | `/ecommerce-kanban/boards/{board}` | `artisanpack.ecommerce.kanban.boards.show` | `EcommerceKanban/Boards/Show`; reads the filter parameters |
+
+The JSON routes the board screens call sit under `boards/{board}`, named under `artisanpack.ecommerce.kanban.boards.`:
+
+| Method | Path | Name | Needs | What it does |
+|---|---|---|---|---|
+| GET | `columns/{column}/cards` | `columns.cards` | `kanbanBoard.view` | One column with up to `limit` cards (Show more, refreshes); takes the filter parameters |
+| GET | `filters/customers` | `filters.customers` | `kanbanBoard.view` | Customer options for `search`, from the board's orders |
+| GET | `filters/products` | `filters.products` | `kanbanBoard.view` | Product options for `search`, from the board's orders |
+| GET | `orders` | `orders.search` | `kanbanBoard.update` | "Add order" search (`q`) and the columns an order can go in |
+| POST | `cards` | `cards.store` | `kanbanBoard.update` | Adds `order` to `column` or the entry column |
+| GET | `cards/{order}/move` | `cards.move-options` | `kanbanCard.move` | The "Move to…" dialog's columns and cards (`column` picks the target) |
+| POST | `cards/{order}/move` | `cards.move` | `kanbanCard.move` | Moves a card: `column`, `position` (`top`, `bottom`, `after`, `before`), `after_order` / `before_order`, `confirmed` |
+| GET | `cards/{order}/removal` | `cards.removal` | `kanbanBoard.update` | Opens "Remove from board": the order number and a one-time token |
+| DELETE | `cards/{order}` | `cards.destroy` | `kanbanBoard.update` | Removes a card with the removal's `token`, once |
+
+Writes answer an Inertia visit by going back to the page with a toast, and a JSON request with `{ status, message }`. Every route also needs `kanbanBoard.view` on the board (404 for a switched-off board the user can't edit). Reads are not counted toward the mutation limiter; writes are.
 
 ## Middleware
 
@@ -97,6 +129,21 @@ All under `ArtisanPackUI\EcommerceKanbanInertia`.
 | `Queries\BoardsQuery` | `visibleTo( $user, $withCounts )`: the active boards a user may view, in position order |
 | `Queries\VisibleCards` | The cards the engine's `ap.ecommerce.kanban.cardQuery` filter leaves visible: `query()`, `assignment()`, `orderIds()`, `ids()`, `count()` |
 | `Inertia\Presenters\BoardPickerPresenter` | `present( $boards, $lastBoardId )`, `board( $board, $lastBoardId )` |
+| `Support\BoardFilters` | The filter bar from the query string: `fromRequest()`, `cardFilters()`, `values()`, `activeCount()`, `moreCount()`, `controls()`, `customerOptions()`, `productOptions()`, `tagOptions()` |
+| `Support\CardPresenter` | `present( $card, $column )`, `customerName( $order )`; `CLASSES_FILTER` |
+| `Support\CardActions` | `for( $order, $column )`; `OPEN_EVENT`, `MOVE_EVENT`, `REMOVE_EVENT`, `FILTER` |
+| `Support\BoardToolbar` | `actions()`; `FILTER` |
+| `Support\FilterControls` | `for( $board )`; `FILTER`, `TYPES` |
+| `Support\WidgetViews` | `present( $payload, $idPrefix )`, `tone( $tone, $key )`; `FILTER`, `TONES` |
+| `Support\ActionList` | `normalize( $actions, $allows, $preferred )` |
+| `Support\ActionTokens` | One-time tokens for destructive actions: `mint()`, `isValid()`, `consume()`, `release()` |
+| `Support\MoveErrors` | `code( $exception )`, `message( $code, $column )` |
+| `Support\Statuses` | Status labels, tones and options; `EXIT` |
+| `Support\Icons` | `name( $name )`: a design-system icon name |
+| `Support\SafeUrl` | `of( $url )`: http(s), mailto or relative links only |
+| `Support\Automations` | `countsInto( $board )` |
+| `Queries\ColumnCardsQuery` | `counts( $board, $columns, $filters )`, `cards( $column, $limit, $filters )` |
+| `Inertia\Presenters\BoardPresenter` | `present()`, `presentColumns()`, `perColumn()`, `dragMessages()`; `MAX_CARDS_PER_COLUMN`, `MOVE_AFTER_LIMIT` |
 | `Support\AdminLinks` | URLs of the ecommerce admin's screens (`createBoardUrl()`, `orderUrl()`, `boardEditUrl()`, `automationUrl()`), or null without the admin |
 | `Support\Authorization` | `allows( $user, $ability, $subject )`, `canOpenBoard( $user, $board )` |
 | `Support\SharedProps` | `KEY`, `FILTER`, `resolve( $request )` |
@@ -169,7 +216,13 @@ From `@artisanpack-ui/ecommerce-kanban-core`.
 | `KanbanToast` | A queued toast |
 | `KanbanLayout` | The `layout` shared prop: `name` and `pickerUrl` |
 | `BoardsIndexPageProps`, `BoardsIndexProps`, `BoardPickerBoard` | The board picker's props |
-| `BoardsShowPageProps`, `BoardsShowProps`, `BoardSummary` | A board page's props |
+| `BoardsShowPageProps`, `BoardsShowProps`, `BoardSummary`, `KanbanSwitcherBoard` | A board page's props |
+| `KanbanColumn`, `KanbanCard`, `KanbanWidget`, `KanbanWidgetTone`, `KanbanAction` | Columns, cards, widgets and actions |
+| `KanbanFilters`, `KanbanFilterValues`, `KanbanFilterControl`, `KanbanOption` | The filter bar |
+| `KanbanDragMessages` | The drag-and-drop announcements |
+| `MoveCardPayload`, `MovePosition`, `MoveCardResponse`, `MoveOptionsResponse` | Card moves and the "Move to…" dialog |
+| `ColumnCardsResponse`, `FilterOptionsResponse`, `OrderSearchResponse` | The JSON reads |
+| `AddOrderPayload`, `RemovalResponse`, `AssignmentResponse` | "Add order" and "Remove from board" |
 
 ### Stylesheet
 

@@ -20,6 +20,10 @@
 declare( strict_types=1 );
 
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\BoardScreenController;
+use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\CardAssignmentsController;
+use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\CardMovesController;
+use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\ColumnCardsController;
+use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\FilterOptionsController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Middleware\HandleKanbanInertiaRequests;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Middleware\ThrottleKanbanMutations;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\KanbanRoutes;
@@ -35,4 +39,16 @@ Route::prefix( KanbanRoutes::pathPrefix() )
     ->group( static function (): void {
         Route::get( '/', [ BoardScreenController::class, 'index' ] )->name( 'boards.index' );
         Route::get( 'boards/{board}', [ BoardScreenController::class, 'show' ] )->whereNumber( 'board' )->name( 'boards.show' );
+
+        Route::prefix( 'boards/{board}' )->whereNumber( 'board' )->name( 'boards.' )->group( static function (): void {
+            Route::get( 'columns/{column}/cards', [ ColumnCardsController::class, 'index' ] )->whereNumber( 'column' )->name( 'columns.cards' );
+            Route::get( 'filters/customers', [ FilterOptionsController::class, 'customers' ] )->name( 'filters.customers' );
+            Route::get( 'filters/products', [ FilterOptionsController::class, 'products' ] )->name( 'filters.products' );
+            Route::get( 'orders', [ CardAssignmentsController::class, 'search' ] )->name( 'orders.search' );
+            Route::post( 'cards', [ CardAssignmentsController::class, 'store' ] )->name( 'cards.store' );
+            Route::get( 'cards/{order}/move', [ CardMovesController::class, 'options' ] )->whereNumber( 'order' )->name( 'cards.move-options' );
+            Route::post( 'cards/{order}/move', [ CardMovesController::class, 'move' ] )->whereNumber( 'order' )->name( 'cards.move' );
+            Route::get( 'cards/{order}/removal', [ CardAssignmentsController::class, 'removal' ] )->whereNumber( 'order' )->name( 'cards.removal' );
+            Route::delete( 'cards/{order}', [ CardAssignmentsController::class, 'destroy' ] )->whereNumber( 'order' )->name( 'cards.destroy' );
+        } );
     } );

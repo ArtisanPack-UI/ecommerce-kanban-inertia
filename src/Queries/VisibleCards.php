@@ -6,7 +6,7 @@
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia
  *
- * @since      2.0.0
+ * @since      1.0.0
  */
 
 declare( strict_types=1 );
@@ -32,14 +32,14 @@ use Illuminate\Database\Eloquent\Builder;
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia
  *
- * @since      2.0.0
+ * @since      1.0.0
  */
 final class VisibleCards
 {
     /**
      * The board's visible active cards, without eager loads.
      *
-     * @since 2.0.0
+     * @since 1.0.0
      *
      * @param  KanbanBoard  $board  The board.
      *
@@ -54,7 +54,7 @@ final class VisibleCards
      * `$orderId`'s visible card on the board, or null when the order isn't on
      * it or the card is hidden.
      *
-     * @since 2.0.0
+     * @since 1.0.0
      *
      * @param  KanbanBoard  $board    The board.
      * @param  int          $orderId  The order.
@@ -71,7 +71,7 @@ final class VisibleCards
     /**
      * The order ids of the board's visible cards, as a subquery.
      *
-     * @since 2.0.0
+     * @since 1.0.0
      *
      * @param  KanbanBoard  $board  The board.
      *
@@ -87,7 +87,7 @@ final class VisibleCards
     /**
      * The ids of the board's visible cards, as a subquery.
      *
-     * @since 2.0.0
+     * @since 1.0.0
      *
      * @param  KanbanBoard  $board  The board.
      *
@@ -103,7 +103,7 @@ final class VisibleCards
     /**
      * How many visible cards the board has.
      *
-     * @since 2.0.0
+     * @since 1.0.0
      *
      * @param  KanbanBoard  $board  The board.
      *

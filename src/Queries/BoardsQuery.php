@@ -35,7 +35,6 @@ final class BoardsQuery
      * ({@see VisibleCards}), one count query per board.
      *
      * @since 1.0.0
-     * @since 2.0.0 Added `$withCounts`; `cards_count` leaves out hidden cards.
      *
      * @param  Authenticatable|null  $user        The user.
      * @param  bool                  $withCounts  Whether to count each board's cards (the picker does; the board switcher doesn't).

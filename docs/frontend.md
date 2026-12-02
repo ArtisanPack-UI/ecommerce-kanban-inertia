@@ -91,6 +91,17 @@ Every board page receives `ecommerceKanban` (typed as `EcommerceKanbanSharedProp
 
 Feature areas add their own keys as they are ported; the `ap.ecommerceKanbanInertia.sharedProps` filter adds more. Type a page's props with `KanbanPageProps<TProps>`.
 
+## The board page
+
+`EcommerceKanban/Boards/Show` receives the board, the switcher's boards, the header toolbar, the columns with their first page of cards, the filter bar's values and options, what the user `can` do, the drag announcements and the endpoints of the JSON routes (typed as `BoardsShowProps`). Each card carries its own endpoints (`urls.move`, `urls.moveOptions`, `urls.removal`, `urls.remove`), null for what the user may not do.
+
+- **Filters** live in the URL, with ecommerce-kanban-livewire's parameter names (`q`, `customer`, `tags[]`, `products[]`, `from`, `to`, `stale`, `payment[]`, `fulfillment[]`, `f[key]`). Change them with an Inertia visit to the same page (`preserveState`). The customer and product comboboxes search `urls.customers` and `urls.products` as their text changes.
+- **Show more** reads the column's `urls.cards` with `limit` (the cards shown plus `perColumn`, at most `maxPerColumn`) and the current filter parameters, and replaces the column.
+- **Moving a card** posts a `MoveCardPayload` to the card's `urls.move`. Before a move into an `exit` column from another column, confirm with the column's `label` and `status` ("Move order :number to :column?"), then send `confirmed: true`; the server refuses an unconfirmed one (a `confirmed` validation error for an Inertia visit, a 409 `confirm` answer in JSON). Drag-and-drop posts JSON and reverts the card when the answer is `rejected`.
+- **Add order** searches `urls.orderSearch` and posts to `urls.addOrder`. **Remove from board** reads the card's `urls.removal` when the confirmation opens and sends its `token` with the DELETE.
+- **Card widgets** are drawn by the component registered under the widget's `view` in the `widgetViews` registry, or the generic badge (its `color`, `icons`, `toneText`, `tooltip`, `href`) when there is none.
+- **Card actions** other than `open`, `move` and `remove`, and header buttons from `boardToolbar`, fire `HOOKS.cardAction` and `HOOKS.toolbarAction`.
+
 ## Layouts
 
 Board pages render in the layout named by `ecommerceKanban.layout.name`, picked on the server from the `layout` config key:
