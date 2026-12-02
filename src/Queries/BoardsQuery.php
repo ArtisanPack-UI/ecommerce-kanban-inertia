@@ -51,10 +51,24 @@ final class BoardsQuery
             ->filter( static fn ( KanbanBoard $board ): bool => Authorization::allows( $user, 'kanbanBoard.view', $board ) )
             ->values();
 
-        if ( $withCounts ) {
-            foreach ( $boards as $board ) {
-                $board->setAttribute( 'cards_count', VisibleCards::count( $board ) );
-            }
+        return $withCounts ? self::withCounts( $boards ) : $boards;
+    }
+
+    /**
+     * Sets each board's `cards_count`: the cards on it that the
+     * `ap.ecommerce.kanban.cardQuery` filter leaves visible, one count query
+     * per board.
+     *
+     * @since 1.0.0
+     *
+     * @param  Collection<int, KanbanBoard>  $boards  The boards.
+     *
+     * @return Collection<int, KanbanBoard> The same boards.
+     */
+    public static function withCounts( Collection $boards ): Collection
+    {
+        foreach ( $boards as $board ) {
+            $board->setAttribute( 'cards_count', VisibleCards::count( $board ) );
         }
 
         return $boards;

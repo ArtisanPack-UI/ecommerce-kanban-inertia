@@ -32,6 +32,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -222,30 +223,34 @@ class ColumnsController extends Controller
             return $this->answer( $request, 'warning', __( 'This action has expired. Reload the page and try again.' ), 'expired', 422 );
         }
 
-        if ( ! ActionTokens::consume( $user, self::DELETE_ACTION, $scope, $token ) ) {
-            return $this->answer( $request, 'warning', __( 'That action was already submitted. Nothing was changed the second time.' ), 'unchanged', 200 );
-        }
-
+        // The token is spent in the removal's transaction, so a removal that
+        // fails, for any reason, leaves it usable for a retry.
         try {
-            app( KanbanColumnService::class )->delete( $model, $moveTo, self::actorId( $request ) );
-        } catch ( KanbanColumnNotEmptyException $exception ) {
-            ActionTokens::release( $user, self::DELETE_ACTION, $token );
+            $removed = DB::transaction( function () use ( $user, $scope, $token, $model, $moveTo, $request ): bool {
+                if ( ! ActionTokens::consume( $user, self::DELETE_ACTION, $scope, $token ) ) {
+                    return false;
+                }
 
+                app( KanbanColumnService::class )->delete( $model, $moveTo, self::actorId( $request ) );
+
+                return true;
+            } );
+        } catch ( KanbanColumnNotEmptyException $exception ) {
             throw ValidationException::withMessages( [ 'move_to' => trans_choice(
                 'This column still has :count card. Choose a column to move it to.|This column still has :count cards. Choose a column to move them to.',
                 $exception->cardCount,
                 [ 'count' => $exception->cardCount ],
             ) ] );
         } catch ( KanbanOperationException $exception ) {
-            ActionTokens::release( $user, self::DELETE_ACTION, $token );
-
             return $this->answer( $request, 'error', __( 'Column ":column" could not be removed: :reason', [ 'column' => $label, 'reason' => $exception->getMessage() ] ), 'rejected', 422 );
         } catch ( EcommerceException $exception ) {
-            ActionTokens::release( $user, self::DELETE_ACTION, $token );
-
             // A card the engine won't move into the chosen column (its
             // status can't change that way, or the column can't hold it).
             throw ValidationException::withMessages( [ 'move_to' => MoveErrors::message( MoveErrors::code( $exception ), $moveTo?->displayLabel() ?? '' ) ] );
+        }
+
+        if ( ! $removed ) {
+            return $this->answer( $request, 'warning', __( 'That action was already submitted. Nothing was changed the second time.' ), 'unchanged', 200 );
         }
 
         return $this->answer( $request, 'success', __( 'Column ":column" removed.', [ 'column' => $label ] ), 'removed', 200, [ 'columnId' => $column ] );

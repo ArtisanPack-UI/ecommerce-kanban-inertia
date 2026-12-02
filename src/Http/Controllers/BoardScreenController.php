@@ -61,7 +61,7 @@ class BoardScreenController extends Controller
         abort_unless( Authorization::allows( $request->user(), 'kanbanBoard.viewAny' ), 403 );
 
         $user   = $request->user();
-        $boards = BoardsQuery::visibleTo( $user );
+        $boards = BoardsQuery::visibleTo( $user, false );
         $lastId = LastBoard::id( $user );
 
         if ( ! $request->boolean( 'pick' ) ) {
@@ -74,7 +74,8 @@ class BoardScreenController extends Controller
             }
         }
 
-        return Inertia::render( Pages::BOARDS_INDEX, BoardPickerPresenter::present( $boards, $lastId ) );
+        // Counted only now: a redirect never shows them.
+        return Inertia::render( Pages::BOARDS_INDEX, BoardPickerPresenter::present( BoardsQuery::withCounts( $boards ), $lastId ) );
     }
 
     /**

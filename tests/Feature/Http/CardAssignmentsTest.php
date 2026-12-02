@@ -234,3 +234,43 @@ it( 'refuses every assignment action without kanbanBoard.update', function (): v
     expect( onBoardIn( $order, $board ) )->toBeNull()
         ->and( onBoardIn( $card->order, $board ) )->not->toBeNull();
 } );
+
+it( 'leaves the token usable when a removal fails part-way, so a retry removes the card', function (): void {
+    [ $board, $columns ] = assignmentBoard();
+    $card                = addCard( $columns[0], [ 'order_number' => 'F-1', 'system_status' => 'processing' ] );
+    $parameters          = [ 'board' => $board->id, 'order' => $card->order_id ];
+    $token               = $this->getJson( route( 'artisanpack.ecommerce.kanban.boards.cards.removal', $parameters ) )->json( 'token' );
+
+    $service = app( KanbanRoutingService::class );
+
+    $this->mock( KanbanRoutingService::class )
+        ->shouldReceive( 'remove' )
+        ->andThrow( new RuntimeException( 'Database went away.' ) );
+
+    $this->deleteJson( route( 'artisanpack.ecommerce.kanban.boards.cards.destroy', $parameters ), [ 'token' => $token ] )->assertServerError();
+
+    expect( onBoardIn( $card->order, $board ) )->not->toBeNull();
+
+    $this->app->instance( KanbanRoutingService::class, $service );
+
+    $this->deleteJson( route( 'artisanpack.ecommerce.kanban.boards.cards.destroy', $parameters ), [ 'token' => $token ] )
+        ->assertOk()
+        ->assertJson( [ 'status' => 'removed' ] );
+
+    expect( onBoardIn( $card->order, $board ) )->toBeNull();
+} );
+
+it( 'finds an order the user may view behind more than a page of ones they may not', function (): void {
+    [ $board ] = assignmentBoard();
+    $visible   = Order::factory()->create( [ 'order_number' => 'S-0000', 'system_status' => 'processing' ] );
+
+    for ( $i = 1; $i <= 55; $i++ ) {
+        Order::factory()->create( [ 'order_number' => sprintf( 'S-%04d', $i ), 'system_status' => 'processing' ] );
+    }
+
+    Gate::define( 'ecommerce.order.view', fn ( $user, $order = null ): bool => ! ( $order instanceof Order ) || $order->is( $visible ) );
+
+    $this->getJson( route( 'artisanpack.ecommerce.kanban.boards.orders.search', [ 'board' => $board->id, 'q' => 'S-' ] ) )
+        ->assertOk()
+        ->assertJsonPath( 'results.*.id', [ $visible->id ] );
+} );

@@ -33,6 +33,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -190,16 +191,24 @@ class CardAssignmentsController extends Controller
             return $this->answer( $request, 'warning', __( 'This action has expired. Reload the page and try again.' ), 'expired', 422 );
         }
 
-        if ( ! ActionTokens::consume( $user, self::REMOVE_ACTION, $scope, $token ) ) {
-            return $this->answer( $request, 'warning', __( 'That action was already submitted. Nothing was changed the second time.' ), 'unchanged', 200 );
+        // The token is spent in the removal's transaction, so a removal that
+        // fails, for any reason, leaves it usable for a retry.
+        try {
+            $removed = DB::transaction( function () use ( $user, $scope, $token, $model, $board, $request ): bool {
+                if ( ! ActionTokens::consume( $user, self::REMOVE_ACTION, $scope, $token ) ) {
+                    return false;
+                }
+
+                app( KanbanRoutingService::class )->remove( $model, $board, self::actorId( $request ) );
+
+                return true;
+            } );
+        } catch ( EcommerceException $exception ) {
+            return $this->answer( $request, 'error', MoveErrors::message( MoveErrors::code( $exception ), '' ), 'rejected', 422 );
         }
 
-        try {
-            app( KanbanRoutingService::class )->remove( $model, $board, self::actorId( $request ) );
-        } catch ( EcommerceException $exception ) {
-            ActionTokens::release( $user, self::REMOVE_ACTION, $token );
-
-            return $this->answer( $request, 'error', MoveErrors::message( MoveErrors::code( $exception ), '' ), 'rejected', 422 );
+        if ( ! $removed ) {
+            return $this->answer( $request, 'warning', __( 'That action was already submitted. Nothing was changed the second time.' ), 'unchanged', 200 );
         }
 
         return $this->answer( $request, 'success', __( 'Order :number removed from this board.', [ 'number' => $model->order_number ] ), 'removed', 200, [ 'orderId' => $order ] );
@@ -226,15 +235,16 @@ class CardAssignmentsController extends Controller
         $like = '%' . str_replace( [ '!', '%', '_' ], [ '!!', '!%', '!_' ], mb_strtolower( $search ) ) . '%';
         $user = $request->user();
 
+        // Matches are read newest first, 50 at a time, until enough of them
+        // pass `order.view`, so orders the user may not view can't crowd out
+        // older ones they may.
         return Order::query()
             ->whereNotIn( 'id', OrderBoardAssignment::query()->active()->where( 'board_id', $board->id )->select( 'order_id' ) )
             ->where( static function ( $match ) use ( $like ): void {
                 $match->orWhereRaw( "LOWER(order_number) LIKE ? ESCAPE '!'", [ $like ] )
                     ->orWhereRaw( "LOWER(email) LIKE ? ESCAPE '!'", [ $like ] );
             } )
-            ->orderByDesc( 'id' )
-            ->limit( 50 )
-            ->get()
+            ->lazyByIdDesc( 50 )
             ->filter( static fn ( Order $order ): bool => Authorization::allows( $user, 'order.view', $order ) )
             ->take( self::SEARCH_LIMIT )
             ->map( static fn ( Order $order ): array => [

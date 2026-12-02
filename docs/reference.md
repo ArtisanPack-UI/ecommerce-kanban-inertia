@@ -51,7 +51,7 @@ Actions fired with `doAction()`:
 
 The hook names are constants on `Support\Hooks`.
 
-The board also reads two of the engine's hooks, as the Livewire board does: `ap.ecommerce.kanban.cardQuery` decides which cards a board shows (and every count, option and action follows it), and `ap.ecommerce.kanban.orderTags` supplies the tags the filter bar offers.
+The board also reads two of the engine's hooks, as the Livewire board does: `ap.ecommerce.kanban.cardQuery` decides which cards a board shows (the visible and matching counts, the filter options and every card action follow it, while a column's WIP total, `count`, still includes the cards it hides), and `ap.ecommerce.kanban.orderTags` supplies the tags the filter bar offers.
 
 ### Client hooks
 

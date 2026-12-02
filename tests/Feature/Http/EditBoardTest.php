@@ -309,3 +309,26 @@ it( 'refuses every edit-mode action without kanbanBoard.update', function (): vo
 
     expect( columnLabels( $board ) )->toBe( [ 'A', 'B', 'C' ] );
 } );
+
+it( 'leaves the token usable when a column removal fails part-way, so a retry removes it', function (): void {
+    [ $board, $columns ] = editableBoard();
+    $parameters          = [ 'column' => $columns[1]->id ];
+    $token               = $this->getJson( boardRoute( 'columns.deletion', $board, $parameters ) )->json( 'token' );
+    $service             = app( ArtisanPackUI\Ecommerce\Services\KanbanColumnService::class );
+
+    $this->mock( ArtisanPackUI\Ecommerce\Services\KanbanColumnService::class )
+        ->shouldReceive( 'delete' )
+        ->andThrow( new RuntimeException( 'Database went away.' ) );
+
+    $this->deleteJson( boardRoute( 'columns.destroy', $board, $parameters ), [ 'token' => $token ] )->assertServerError();
+
+    expect( columnLabels( $board ) )->toBe( [ 'A', 'B', 'C' ] );
+
+    $this->app->instance( ArtisanPackUI\Ecommerce\Services\KanbanColumnService::class, $service );
+
+    $this->deleteJson( boardRoute( 'columns.destroy', $board, $parameters ), [ 'token' => $token ] )
+        ->assertOk()
+        ->assertJson( [ 'status' => 'removed' ] );
+
+    expect( columnLabels( $board ) )->toBe( [ 'A', 'C' ] );
+} );

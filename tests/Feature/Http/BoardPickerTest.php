@@ -196,3 +196,21 @@ it( 'counts only the cards the engine\'s card query leaves visible', function ()
         removeAllFilters( KanbanCardQuery::HOOK );
     }
 } );
+
+it( 'counts no cards before redirecting to a board', function (): void {
+    makeBoard( [ 3 ], [ 'name' => 'Production' ] );
+    [ $shipping ] = makeBoard( [ 3 ], [ 'name' => 'Shipping' ] );
+    LastBoard::remember( $this->user, $shipping );
+
+    $counts = 0;
+    Illuminate\Support\Facades\DB::listen( static function ( $query ) use ( &$counts ): void {
+        if ( str_contains( $query->sql, 'count(' ) && str_contains( $query->sql, 'order_board_assignments' ) ) {
+            $counts++;
+        }
+    } );
+
+    $this->get( route( 'artisanpack.ecommerce.kanban.boards.index' ) )
+        ->assertRedirect( route( 'artisanpack.ecommerce.kanban.boards.show', [ 'board' => $shipping->id ] ) );
+
+    expect( $counts )->toBe( 0 );
+} );
