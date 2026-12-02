@@ -14,14 +14,18 @@ declare( strict_types=1 );
 namespace ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers;
 
 use ArtisanPackUI\Ecommerce\Models\KanbanBoard;
+use ArtisanPackUI\Ecommerce\Models\Order;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Pages;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\BoardPickerPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\BoardPresenter;
+use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\CardDrawerPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\BoardsQuery;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Authorization;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\BoardFilters;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\BoardUrls;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\KanbanRoutes;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\LastBoard;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\Toasts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -86,6 +90,11 @@ class BoardScreenController extends Controller
      * for anyone who can't edit it rather than forbidden, and opening one
      * isn't remembered as the user's last board.
      *
+     * `?card={order}` opens that card's slide-out (the card's "Open" link,
+     * so an open card stays linkable): `cardDetail` carries it, or is null
+     * with an error toast when the order isn't on the board or the user may
+     * not view it.
+     *
      * @since 1.0.0
      *
      * @param  Request      $request  The request.
@@ -112,6 +121,37 @@ class BoardScreenController extends Controller
 
         $presenter = new BoardPresenter( $board, $columns, BoardFilters::fromRequest( $board, $request ), $user );
 
-        return Inertia::render( Pages::BOARDS_SHOW, $presenter->present() );
+        return Inertia::render( Pages::BOARDS_SHOW, [ ...$presenter->present(), 'cardDetail' => self::cardDetail( $request, $board ) ] );
+    }
+
+    /**
+     * The slide-out for `?card=`, when the user may open it; null without
+     * `?card=`, or with an error toast saying why it didn't open.
+     *
+     * @since 1.0.0
+     *
+     * @param  Request      $request  The request.
+     * @param  KanbanBoard  $board    The board.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function cardDetail( Request $request, KanbanBoard $board ): ?array
+    {
+        $card = $request->query( 'card' );
+
+        if ( null === $card || '' === $card ) {
+            return null;
+        }
+
+        $order   = is_numeric( $card ) && 1 === preg_match( '/^' . KanbanRoutes::ID_PATTERN . '$/D', (string) $card ) ? Order::query()->with( 'items.product' )->find( (int) $card ) : null;
+        $refusal = CardDrawerPresenter::refusal( $board, $order, $request->user() );
+
+        if ( null !== $refusal ) {
+            Toasts::error( CardDrawerPresenter::refusalMessage( $refusal ) );
+
+            return null;
+        }
+
+        return CardDrawerPresenter::present( $board, $order, $request->user() );
     }
 }

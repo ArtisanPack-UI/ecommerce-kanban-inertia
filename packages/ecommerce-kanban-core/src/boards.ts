@@ -8,7 +8,9 @@
  * @since 1.0.0
  */
 
-import type { KanbanPageProps } from './types';
+import type { CardDetailResponse } from './panels';
+import type { KanbanRealtime, KanbanSignatures } from './sync';
+import type { KanbanPageProps, KanbanToast } from './types';
 
 /**
  * One board on the picker (`BoardPickerPresenter::board()`).
@@ -133,6 +135,8 @@ export interface KanbanCard {
   actions: KanbanAction[];
   /** The card's endpoints; null for what the user may not do. */
   urls: {
+    /** GET the slide-out's {@link CardDetailResponse} (the `open` action). Null on a widget preview. */
+    detail: string | null;
     /** POST a {@link MoveCardPayload}. */
     move: string | null;
     /** GET the "Move to…" dialog's {@link MoveOptionsResponse} (`?column=` picks the target). */
@@ -172,6 +176,10 @@ export interface KanbanColumn {
   urls: {
     /** GET a {@link ColumnCardsResponse}; add `limit` and the board's filter parameters. */
     cards: string;
+    /** GET the column's {@link AutomationsPanelResponse} ("into" and "out of" this column). */
+    automations: string;
+    /** GET the column's {@link WidgetPickerResponse}; null without `kanbanBoard.update`. */
+    widgets: string | null;
   };
 }
 
@@ -321,6 +329,12 @@ export interface BoardsShowProps {
   dragMessages: KanbanDragMessages;
   /** "Edit board" mode's data; null without `kanbanBoard.update`. */
   edit: BoardEdit | null;
+  /** How the board keeps up with changes made elsewhere. */
+  realtime: KanbanRealtime;
+  /** The fingerprints the page was rendered with, for the polling fallback. */
+  signatures: KanbanSignatures;
+  /** The slide-out opened by `?card=` on the board URL; null when none is open (or it couldn't be). */
+  cardDetail: CardDetailResponse | null;
   urls: {
     /** GET a {@link FilterOptionsResponse}: `?search=` plus the filter parameters. */
     customers: string;
@@ -329,6 +343,16 @@ export interface BoardsShowProps {
     orderSearch: string | null;
     /** POST an {@link AddOrderPayload}; null without `kanbanBoard.update`. */
     addOrder: string | null;
+    /** GET the whole board's {@link AutomationsPanelResponse}. */
+    automations: string;
+    /** GET the board default's {@link WidgetPickerResponse}; null without `kanbanBoard.update`. */
+    widgets: string | null;
+    /** GET the board's {@link KanbanSignatures}, for the polling fallback. */
+    poll: string;
+    /** GET a {@link CardRefreshResponse}: `?orders[]=` plus the filter parameters. */
+    refreshCards: string;
+    /** POST an {@link AutomationFeedbackPayload}; answers an {@link AutomationFeedbackResponse}. */
+    automationFeedback: string;
   };
 }
 
@@ -464,6 +488,8 @@ export interface MoveCardPayload {
   before_order?: number | null;
   /** Acknowledges a move into an exit column. */
   confirmed?: boolean;
+  /** The page is live over Echo and gets automation feedback from the broadcasts; the move skips it. */
+  live_feedback?: boolean;
 }
 
 /**
@@ -473,7 +499,14 @@ export interface MoveCardPayload {
  * @since 1.0.0
  */
 export type MoveCardResponse =
-  | { status: 'moved'; message: string; orderId: number; columnIds: number[] }
+  | {
+      status: 'moved';
+      message: string;
+      orderId: number;
+      columnIds: number[];
+      /** The automations the move ran, as one toast; null when none ran or with `live_feedback`. */
+      toast: KanbanToast | null;
+    }
   | { status: 'rejected'; message: string; code: string }
   | {
       status: 'confirm';

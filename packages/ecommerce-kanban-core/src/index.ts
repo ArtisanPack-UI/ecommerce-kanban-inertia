@@ -3,7 +3,8 @@
  *
  * Shared code for the React and Vue ecommerce kanban boards: prop types,
  * page names and the resolver convention, translations, money helpers,
- * client hook names and the client registry contracts. The board's
+ * client hook names, the client registry contracts and the real-time sync
+ * rules. The board's
  * stylesheet is
  * `@artisanpack-ui/ecommerce-kanban-core/kanban.css`.
  *
@@ -97,3 +98,46 @@ export type {
   RemovalResponse,
   ReorderColumnsPayload,
 } from './boards';
+
+export type {
+  AddColumnsResponse,
+  AddToBoardPayload,
+  AddToBoardResponse,
+  AutomationDeletionResponse,
+  AutomationFeedbackPayload,
+  AutomationFeedbackResponse,
+  AutomationsPanelResponse,
+  AutomationWriteResponse,
+  CardDetailResponse,
+  CardRefreshResponse,
+  KanbanAutomationGroup,
+  KanbanAutomationRow,
+  KanbanCardDetail,
+  KanbanOrderState,
+  KanbanTimelineEntry,
+  KanbanWidgetCatalogEntry,
+  KanbanWidgetEntry,
+  KanbanWidgetField,
+  KanbanWidgetRow,
+  WidgetListPayload,
+  WidgetPickerResponse,
+  WidgetSaveResponse,
+} from './panels';
+
+export {
+  BOARD_EVENT_TYPES,
+  COLUMN_EVENT_TYPES,
+  DRAG_CANCELLING_EVENT_TYPES,
+  connectionState,
+  diffSignatures,
+  routeBoardEvent,
+} from './sync';
+export type {
+  BoardEventRoute,
+  KanbanBoardEvent,
+  KanbanBoardEventType,
+  KanbanConnection,
+  KanbanRealtime,
+  KanbanSignatures,
+  SignatureDiff,
+} from './sync';

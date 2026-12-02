@@ -23,10 +23,12 @@ use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\Concerns\HandlesBoard;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Requests\MoveCardRequest;
 use ArtisanPackUI\EcommerceKanbanInertia\Inertia\Presenters\BoardPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\ColumnCardsQuery;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\AutomationFeedback;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\CardPresenter;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Hooks;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\MoveErrors;
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Statuses;
+use ArtisanPackUI\EcommerceKanbanInertia\Support\Toasts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,7 +45,9 @@ use Illuminate\Validation\ValidationException;
  * column needs `confirmed`, since it changes the whole order's status on
  * every board; the engine then decides, and a refusal (WIP limit, status
  * machine, a `cardMoving` veto, ...) fires the `cardMoveFailed` action and
- * answers with a translated message.
+ * answers with a translated message. A move that ran automations tells the
+ * mover in one toast ({@see AutomationFeedback}), unless the page gets that
+ * from the engine's broadcasts (`live_feedback`).
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia
@@ -121,8 +125,10 @@ class CardMovesController extends Controller
      *
      * An Inertia visit goes back to the board (refusals as an error toast,
      * an exit column without `confirmed` as a `confirmed` validation error).
-     * A JSON request gets `{ status, message }`: `moved` (200), `rejected`
-     * (422) or `confirm` (409, with the `pending` move to confirm).
+     * A JSON request gets `{ status, message }`: `moved` (200, with the
+     * automation feedback `toast` or null), `rejected` (422) or `confirm`
+     * (409, with the `pending` move to confirm). An Inertia visit gets the
+     * automation feedback as a toast.
      *
      * @since 1.0.0
      *
@@ -155,14 +161,22 @@ class CardMovesController extends Controller
             return $this->askToConfirm( $request, $model, $column );
         }
 
+        $since = AutomationFeedback::start( $request->boolean( 'live_feedback' ) );
+
         try {
             app( KanbanBoardService::class )->move( $model, $column, self::actorId( $request ), null, self::placement( $request ) );
         } catch ( EcommerceException $exception ) {
             return $this->refuse( $request, $board, MoveErrors::code( $exception ), $column, $model );
         }
 
+        $toast = AutomationFeedback::sinceMove( $model, $board, $since );
+
         if ( self::wantsJsonAnswer( $request ) ) {
-            return new JsonResponse( [ 'status' => 'moved', 'message' => '', 'orderId' => $order, 'columnIds' => array_values( array_unique( [ (int) $current->id, (int) $column->id ] ) ) ] );
+            return new JsonResponse( [ 'status' => 'moved', 'message' => '', 'orderId' => $order, 'columnIds' => array_values( array_unique( [ (int) $current->id, (int) $column->id ] ) ), 'toast' => $toast ] );
+        }
+
+        if ( null !== $toast ) {
+            Toasts::pushToast( $toast );
         }
 
         return back( 303 );
