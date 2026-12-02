@@ -93,6 +93,11 @@ The JSON routes the board screens call sit under `boards/{board}`, named under `
 | POST | `cards/{order}/move` | `cards.move` | `kanbanCard.move` | Moves a card: `column`, `position` (`top`, `bottom`, `after`, `before`), `after_order` / `before_order`, `confirmed` |
 | GET | `cards/{order}/removal` | `cards.removal` | `kanbanBoard.update` | Opens "Remove from board": the order number and a one-time token |
 | DELETE | `cards/{order}` | `cards.destroy` | `kanbanBoard.update` | Removes a card with the removal's `token`, once |
+| POST | `columns` | `columns.store` | `kanbanBoard.update` | Adds a column for `substatus_id` |
+| PUT | `columns/order` | `columns.reorder` | `kanbanBoard.update` | Puts the columns in the order of `columns` (409 when the list is stale) |
+| PUT | `columns/{column}` | `columns.update` | `kanbanBoard.update` | Saves `label_override`, `color_override`, `icon_override`, `wip_limit` |
+| GET | `columns/{column}/deletion` | `columns.deletion` | `kanbanBoard.update` | Opens "Remove column": its card count, where the cards can go and a one-time token |
+| DELETE | `columns/{column}` | `columns.destroy` | `kanbanBoard.update` | Removes a column with the `token`, moving its cards to `move_to` (also needs `kanbanCard.move`; `confirm_exit` for an exit column) |
 
 Writes answer an Inertia visit by going back to the page with a toast, and a JSON request with `{ status, message }`. Every route also needs `kanbanBoard.view` on the board (404 for a switched-off board the user can't edit). Reads are not counted toward the mutation limiter; writes are.
 
@@ -143,6 +148,7 @@ All under `ArtisanPackUI\EcommerceKanbanInertia`.
 | `Support\SafeUrl` | `of( $url )`: http(s), mailto or relative links only |
 | `Support\Automations` | `countsInto( $board )` |
 | `Queries\ColumnCardsQuery` | `counts( $board, $columns, $filters )`, `cards( $column, $limit, $filters )` |
+| `Inertia\Presenters\BoardEditPresenter` | `present( $board, $columns )`: the `edit` prop |
 | `Inertia\Presenters\BoardPresenter` | `present()`, `presentColumns()`, `perColumn()`, `dragMessages()`; `MAX_CARDS_PER_COLUMN`, `MOVE_AFTER_LIMIT` |
 | `Support\AdminLinks` | URLs of the ecommerce admin's screens (`createBoardUrl()`, `orderUrl()`, `boardEditUrl()`, `automationUrl()`), or null without the admin |
 | `Support\Authorization` | `allows( $user, $ability, $subject )`, `canOpenBoard( $user, $board )` |
@@ -223,6 +229,7 @@ From `@artisanpack-ui/ecommerce-kanban-core`.
 | `MoveCardPayload`, `MovePosition`, `MoveCardResponse`, `MoveOptionsResponse` | Card moves and the "Move to…" dialog |
 | `ColumnCardsResponse`, `FilterOptionsResponse`, `OrderSearchResponse` | The JSON reads |
 | `AddOrderPayload`, `RemovalResponse`, `AssignmentResponse` | "Add order" and "Remove from board" |
+| `BoardEdit`, `BoardEditColumn`, `ColumnForm`, `ReorderColumnsPayload`, `ColumnDeletionResponse`, `DeleteColumnPayload`, `ColumnWriteResponse` | "Edit board" mode and the column dialogs |
 
 ### Stylesheet
 

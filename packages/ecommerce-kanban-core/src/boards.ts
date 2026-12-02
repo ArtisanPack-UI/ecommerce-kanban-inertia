@@ -319,6 +319,8 @@ export interface BoardsShowProps {
   maxPerColumn: number;
   filters: KanbanFilters;
   dragMessages: KanbanDragMessages;
+  /** "Edit board" mode's data; null without `kanbanBoard.update`. */
+  edit: BoardEdit | null;
   urls: {
     /** GET a {@link FilterOptionsResponse}: `?search=` plus the filter parameters. */
     customers: string;
@@ -328,6 +330,110 @@ export interface BoardsShowProps {
     /** POST an {@link AddOrderPayload}; null without `kanbanBoard.update`. */
     addOrder: string | null;
   };
+}
+
+/**
+ * A column's settings form, as the column dialog edits them. Blank uses the
+ * sub-status's own value (or no WIP limit).
+ *
+ * @since 1.0.0
+ */
+export interface ColumnForm {
+  label_override: string;
+  /** `#rrggbb`, or blank. */
+  color_override: string;
+  icon_override: string;
+  /** A whole number, or blank. */
+  wip_limit: string;
+}
+
+/**
+ * A column in edit mode.
+ *
+ * @since 1.0.0
+ */
+export interface BoardEditColumn {
+  id: number;
+  /** The sub-status's own label, for the column dialog's title. */
+  substatus: string;
+  form: ColumnForm;
+  urls: {
+    /** PUT a {@link ColumnForm}. */
+    update: string;
+    /** GET a {@link ColumnDeletionResponse} when "Remove column" opens. */
+    deletion: string;
+    /** DELETE a {@link DeleteColumnPayload}. */
+    destroy: string;
+  };
+}
+
+/**
+ * "Edit board" mode's data (`BoardEditPresenter`). Edit mode itself is the
+ * page's own state.
+ *
+ * @since 1.0.0
+ */
+export interface BoardEdit {
+  /** The ecommerce admin's board settings ("Advanced settings"); null without the admin. */
+  advancedUrl: string | null;
+  /** The sub-statuses no column uses, grouped under their order status, for "Add column". */
+  substatusOptions: Array<{ label: string; options: KanbanOption<number>[] }>;
+  /** The column drag announcements. */
+  dragMessages: KanbanDragMessages;
+  columns: BoardEditColumn[];
+  urls: {
+    /** POST `{ substatus_id }` to add a column. */
+    store: string;
+    /** PUT a {@link ReorderColumnsPayload}. */
+    reorder: string;
+  };
+}
+
+/**
+ * The body of a column reorder: every column id, once, in the new order.
+ *
+ * @since 1.0.0
+ */
+export interface ReorderColumnsPayload {
+  columns: number[];
+}
+
+/**
+ * What "Remove column" confirms, with the one-time token to send.
+ *
+ * @since 1.0.0
+ */
+export interface ColumnDeletionResponse {
+  label: string;
+  /** The cards in the column; they need a column to move to. */
+  cards: number;
+  token: string;
+  /** The columns the cards can move to; `exit` ones change the orders' status (confirm with `status`). */
+  columns: Array<{ id: number; name: string; exit: boolean; status: string }>;
+}
+
+/**
+ * The body of "Remove column".
+ *
+ * @since 1.0.0
+ */
+export interface DeleteColumnPayload {
+  token: string;
+  /** Where the column's cards go. */
+  move_to?: number | null;
+  /** Acknowledges that moving into an exit column changes the orders' status. */
+  confirm_exit?: boolean;
+}
+
+/**
+ * The JSON answer to an edit-mode write.
+ *
+ * @since 1.0.0
+ */
+export interface ColumnWriteResponse {
+  status: 'added' | 'saved' | 'moved' | 'removed' | 'unchanged' | 'rejected' | 'expired';
+  message: string;
+  columnId?: number;
 }
 
 /**

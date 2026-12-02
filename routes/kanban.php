@@ -23,6 +23,7 @@ use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\BoardScreenController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\CardAssignmentsController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\CardMovesController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\ColumnCardsController;
+use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\ColumnsController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Controllers\FilterOptionsController;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Middleware\HandleKanbanInertiaRequests;
 use ArtisanPackUI\EcommerceKanbanInertia\Http\Middleware\ThrottleKanbanMutations;
@@ -42,6 +43,11 @@ Route::prefix( KanbanRoutes::pathPrefix() )
 
         Route::prefix( 'boards/{board}' )->whereNumber( 'board' )->name( 'boards.' )->group( static function (): void {
             Route::get( 'columns/{column}/cards', [ ColumnCardsController::class, 'index' ] )->whereNumber( 'column' )->name( 'columns.cards' );
+            Route::post( 'columns', [ ColumnsController::class, 'store' ] )->name( 'columns.store' );
+            Route::put( 'columns/order', [ ColumnsController::class, 'reorder' ] )->name( 'columns.reorder' );
+            Route::put( 'columns/{column}', [ ColumnsController::class, 'update' ] )->whereNumber( 'column' )->name( 'columns.update' );
+            Route::get( 'columns/{column}/deletion', [ ColumnsController::class, 'deletion' ] )->whereNumber( 'column' )->name( 'columns.deletion' );
+            Route::delete( 'columns/{column}', [ ColumnsController::class, 'destroy' ] )->whereNumber( 'column' )->name( 'columns.destroy' );
             Route::get( 'filters/customers', [ FilterOptionsController::class, 'customers' ] )->name( 'filters.customers' );
             Route::get( 'filters/products', [ FilterOptionsController::class, 'products' ] )->name( 'filters.products' );
             Route::get( 'orders', [ CardAssignmentsController::class, 'search' ] )->name( 'orders.search' );

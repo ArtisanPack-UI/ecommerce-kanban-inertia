@@ -142,6 +142,7 @@ final class BoardPresenter
                 'controls'    => $this->filters->controls(),
             ],
             'dragMessages'  => self::dragMessages(),
+            'edit'          => $canEdit ? BoardEditPresenter::present( $board, $this->columns ) : null,
             'urls'          => [
                 'customers'   => KanbanRoutes::url( 'boards.filters.customers', [ 'board' => $board->id ] ),
                 'products'    => KanbanRoutes::url( 'boards.filters.products', [ 'board' => $board->id ] ),

@@ -64,6 +64,8 @@ export type {
 export type {
   AddOrderPayload,
   AssignmentResponse,
+  BoardEdit,
+  BoardEditColumn,
   BoardPickerBoard,
   BoardSummary,
   BoardsIndexPageProps,
@@ -71,6 +73,10 @@ export type {
   BoardsShowPageProps,
   BoardsShowProps,
   ColumnCardsResponse,
+  ColumnDeletionResponse,
+  ColumnForm,
+  ColumnWriteResponse,
+  DeleteColumnPayload,
   FilterOptionsResponse,
   KanbanAction,
   KanbanCard,
@@ -89,4 +95,5 @@ export type {
   MovePosition,
   OrderSearchResponse,
   RemovalResponse,
+  ReorderColumnsPayload,
 } from './boards';
