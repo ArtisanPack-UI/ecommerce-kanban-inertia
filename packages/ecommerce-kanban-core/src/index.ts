@@ -54,4 +54,46 @@ export type {
   RegistryEntry,
 } from './registry';
 
-export type { EcommerceKanbanSharedProps, KanbanPageProps, KanbanToast } from './types';
+export type {
+  EcommerceKanbanSharedProps,
+  KanbanLayout,
+  KanbanPageProps,
+  KanbanToast,
+} from './types';
+
+export type {
+  AddOrderPayload,
+  AssignmentResponse,
+  BoardEdit,
+  BoardEditColumn,
+  BoardPickerBoard,
+  BoardSummary,
+  BoardsIndexPageProps,
+  BoardsIndexProps,
+  BoardsShowPageProps,
+  BoardsShowProps,
+  ColumnCardsResponse,
+  ColumnDeletionResponse,
+  ColumnForm,
+  ColumnWriteResponse,
+  DeleteColumnPayload,
+  FilterOptionsResponse,
+  KanbanAction,
+  KanbanCard,
+  KanbanColumn,
+  KanbanDragMessages,
+  KanbanFilterControl,
+  KanbanFilterValues,
+  KanbanFilters,
+  KanbanOption,
+  KanbanSwitcherBoard,
+  KanbanWidget,
+  KanbanWidgetTone,
+  MoveCardPayload,
+  MoveCardResponse,
+  MoveOptionsResponse,
+  MovePosition,
+  OrderSearchResponse,
+  RemovalResponse,
+  ReorderColumnsPayload,
+} from './boards';

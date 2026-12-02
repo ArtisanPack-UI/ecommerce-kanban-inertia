@@ -3,7 +3,9 @@
 
     Every board page renders into this view (`inertia.root_view`). It loads
     the Vite entry in `inertia.entry`, which boots Inertia with the board's
-    page resolver from @artisanpack-ui/ecommerce-kanban-react or -vue, and
+    page resolver from @artisanpack-ui/ecommerce-kanban-react or -vue (the
+    entries are filterable with `ap.ecommerceKanbanInertia.layout.viteEntries`),
+    and
     embeds the current locale's translations for `__()` and
     `trans_choice()` from @artisanpack-ui/ecommerce-kanban-core. Inertia
     visits between board pages reuse both.
@@ -20,10 +22,11 @@
     @since      1.0.0
 --}}
 @php
+    use ArtisanPackUI\EcommerceKanbanInertia\Support\Layout;
     use ArtisanPackUI\EcommerceKanbanInertia\Support\Translations;
 
-    $entry = (string) config( 'artisanpack.ecommerce-kanban-inertia.inertia.entry', 'resources/js/ecommerce-kanban.tsx' );
-    $stack = (string) config( 'artisanpack.ecommerce-kanban-inertia.inertia.stack', 'react' );
+    $entries = Layout::viteEntries();
+    $stack   = (string) config( 'artisanpack.ecommerce-kanban-inertia.inertia.stack', 'react' );
 @endphp
 <!DOCTYPE html>
 <html lang="{{ Translations::htmlLang() }}" dir="{{ Translations::direction() }}" class="ec-kb-standalone">
@@ -33,10 +36,12 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title inertia>{{ __( 'Kanban' ) }} &middot; {{ config( 'app.name' ) }}</title>
     <script type="application/json" id="ecommerce-kanban-translations">{!! Translations::json() !!}</script>
-    @if ( 'react' === $stack )
-        @viteReactRefresh
+    @if ( [] !== $entries )
+        @if ( 'react' === $stack )
+            @viteReactRefresh
+        @endif
+        @vite( $entries )
     @endif
-    @vite( $entry )
     @inertiaHead
 </head>
 <body class="ec-kb-page">
