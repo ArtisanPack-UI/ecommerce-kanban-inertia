@@ -17,7 +17,7 @@ use ArtisanPackUI\Ecommerce\Kanban\KanbanCardFilters;
 use ArtisanPackUI\Ecommerce\Models\KanbanBoard;
 
 /**
- * Filter controls satellites add to the filter bar (spec §7.5).
+ * Filter controls satellites add to the filter bar.
  *
  * `ap.ecommerceKanbanInertia.filters` receives the list (empty by default)
  * and the board, and returns controls of the form:

@@ -20,6 +20,8 @@ it( 'sets the board up for React', function (): void {
         ->expectsOutputToContain( 'npm install @artisanpack-ui/ecommerce-kanban-react @artisanpack-ui/ecommerce-kanban-core @inertiajs/react react react-dom' )
         ->expectsOutputToContain( 'resources/js/ecommerce-kanban.tsx' )
         ->expectsOutputToContain( "import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-react';" )
+        ->expectsOutputToContain( "import { loadTranslations } from '@artisanpack-ui/ecommerce-kanban-core';" )
+        ->expectsOutputToContain( 'loadTranslations();' )
         ->expectsOutputToContain( 'createRoot(el).render(<App {...props} />);' )
         ->expectsOutputToContain( 'isEcommerceKanbanPage(name) ? resolveEcommerceKanbanPage(name) : resolveAppPage(name)' )
         ->assertSuccessful();
@@ -37,6 +39,7 @@ it( 'sets the board up for Vue', function (): void {
         ->expectsOutputToContain( 'npm install --save-dev @vitejs/plugin-vue' )
         ->expectsOutputToContain( 'resources/js/ecommerce-kanban.ts' )
         ->expectsOutputToContain( "import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-vue';" )
+        ->expectsOutputToContain( 'loadTranslations();' )
         ->assertSuccessful();
 
     expect( File::get( config_path( 'artisanpack/ecommerce-kanban-inertia.php' ) ) )
@@ -71,6 +74,7 @@ it( 'warns instead of overwriting a published config that names another stack', 
 
     $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )
         ->expectsOutputToContain( 'Set inertia.stack to react' )
+        ->expectsOutputToContain( 'Check that inertia.entry' )
         ->assertSuccessful();
 
     expect( File::get( config_path( 'artisanpack/ecommerce-kanban-inertia.php' ) ) )->toContain( "'stack'     => 'vue'," );
@@ -78,6 +82,68 @@ it( 'warns instead of overwriting a published config that names another stack', 
     $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react', '--force' => true ] )->assertSuccessful();
 
     expect( File::get( config_path( 'artisanpack/ecommerce-kanban-inertia.php' ) ) )->toContain( "'stack'     => 'react'," );
+} );
+
+it( 'leaves both keys alone when only one of them was customized', function (): void {
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )->assertSuccessful();
+
+    $path = config_path( 'artisanpack/ecommerce-kanban-inertia.php' );
+
+    File::put( $path, str_replace( "'entry'     => 'resources/js/ecommerce-kanban.tsx',", "'entry'     => 'resources/js/board.tsx',", File::get( $path ) ) );
+
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'vue' ] )
+        ->expectsOutputToContain( 'Set inertia.stack to vue' )
+        ->expectsOutputToContain( 'Check that inertia.entry' )
+        ->assertSuccessful();
+
+    expect( File::get( $path ) )->toContain( "'stack'     => 'react'," )
+        ->toContain( "'entry'     => 'resources/js/board.tsx'," );
+} );
+
+it( 'warns only about the entry when the stack already matches', function (): void {
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )->assertSuccessful();
+
+    $path = config_path( 'artisanpack/ecommerce-kanban-inertia.php' );
+
+    File::put( $path, str_replace( "'entry'     => 'resources/js/ecommerce-kanban.tsx',", "'entry'     => 'resources/js/board.tsx',", File::get( $path ) ) );
+
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )
+        ->doesntExpectOutputToContain( 'Set inertia.stack' )
+        ->expectsOutputToContain( 'Check that inertia.entry' )
+        ->assertSuccessful();
+} );
+
+it( 'updates the default entry when the stack was already set by hand', function (): void {
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )->assertSuccessful();
+
+    $path = config_path( 'artisanpack/ecommerce-kanban-inertia.php' );
+
+    File::put( $path, str_replace( "'stack'     => 'react',", "'stack'     => 'vue',", File::get( $path ) ) );
+
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'vue' ] )
+        ->doesntExpectOutputToContain( 'Set inertia.stack' )
+        ->doesntExpectOutputToContain( 'Check that inertia.entry' )
+        ->assertSuccessful();
+
+    expect( File::get( $path ) )->toContain( "'stack'     => 'vue'," )
+        ->toContain( "'entry'     => 'resources/js/ecommerce-kanban.ts'," );
+} );
+
+it( 'doesn\'t warn about a stack or entry set with env()', function (): void {
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )->assertSuccessful();
+
+    $path = config_path( 'artisanpack/ecommerce-kanban-inertia.php' );
+
+    File::put( $path, str_replace(
+        [ "'stack'     => 'react',", "'entry'     => 'resources/js/ecommerce-kanban.tsx'," ],
+        [ "'stack'     => env( 'KANBAN_STACK', 'vue' ),", "'entry'     => env( 'KANBAN_ENTRY', 'resources/js/ecommerce-kanban.ts' )," ],
+        File::get( $path ),
+    ) );
+
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'vue' ] )
+        ->doesntExpectOutputToContain( 'Set inertia.stack' )
+        ->doesntExpectOutputToContain( 'Check that inertia.entry' )
+        ->assertSuccessful();
 } );
 
 it( 'reports the engine version', function (): void {
@@ -124,5 +190,18 @@ it( 'gives the Echo hint when broadcasting is set up', function (): void {
     $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )
         ->expectsOutputToContain( 'window.Echo' )
         ->doesntExpectOutputToContain( 'refresh every' )
+        ->assertSuccessful();
+} );
+
+it( 'says boards only change on reload when realtime.enabled is off', function (): void {
+    config()->set( 'artisanpack.ecommerce-kanban-inertia.realtime.enabled', false );
+    config()->set( 'artisanpack.ecommerce.kanban.broadcast', true );
+    config()->set( 'broadcasting.default', 'reverb' );
+
+    $this->artisan( 'ecommerce-kanban-inertia:install', [ '--stack' => 'react' ] )
+        ->expectsOutputToContain( 'Real-time sync and polling are both off' )
+        ->doesntExpectOutputToContain( 'window.Echo' )
+        ->doesntExpectOutputToContain( 'refresh every' )
+        ->doesntExpectOutputToContain( 'ECOMMERCE_KANBAN_BROADCAST=true' )
         ->assertSuccessful();
 } );

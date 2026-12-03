@@ -19,7 +19,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The boards a user can open from the picker (spec §7.1).
+ * The boards a user can open from the picker.
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia

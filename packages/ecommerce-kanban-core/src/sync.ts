@@ -1,7 +1,7 @@
 /**
  * Real-time board sync: the types of the board page's `realtime` and
  * `signatures` props and of the engine's broadcasts, and the pure rules the
- * React and Vue `useBoardChannel` share (spec §7.7, D9), as
+ * React and Vue `useBoardChannel` share, as
  * ecommerce-kanban-livewire's board script applies them.
  *
  * With `realtime.echo` and the host's Laravel Echo, the board listens on

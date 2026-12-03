@@ -27,7 +27,7 @@ use Closure;
 use Illuminate\Support\Facades\Validator;
 
 /**
- * The card widget picker's data (spec §7.8, D6), as ecommerce-kanban-livewire's
+ * The card widget picker's data, as ecommerce-kanban-livewire's
  * `WidgetPicker` renders it: which widgets a column's cards show, or the
  * board's default for columns that don't choose, in order, with each
  * widget's settings (`WidgetPickerResponse` in

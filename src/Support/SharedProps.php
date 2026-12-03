@@ -84,6 +84,8 @@ final class SharedProps
          *
          * @return array<string, mixed>
          */
-        return (array) applyFilters( self::FILTER, $props, $request );
+        $filtered = applyFilters( self::FILTER, $props, $request );
+
+        return is_array( $filtered ) ? $filtered : $props;
     }
 }

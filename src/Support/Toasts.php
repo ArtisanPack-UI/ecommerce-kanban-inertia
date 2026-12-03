@@ -39,6 +39,15 @@ final class Toasts
     public const SESSION_KEY = 'ecommerce-kanban-inertia.toasts';
 
     /**
+     * The toast colours the toaster draws. Any other colour is queued as `info`.
+     *
+     * @since 1.0.0
+     *
+     * @var array<int, string>
+     */
+    public const COLORS = [ 'success', 'warning', 'error', 'info' ];
+
+    /**
      * Queues a success toast.
      *
      * @since 1.0.0
@@ -88,7 +97,7 @@ final class Toasts
      *
      * @since 1.0.0
      *
-     * @param  string       $color        `success`, `warning`, `error` or `info`.
+     * @param  string       $color        `success`, `warning`, `error` or `info`; any other value becomes `info`.
      * @param  string       $title        The toast title.
      * @param  string|null  $description  Optional detail below the title.
      * @param  int|null     $duration     How long (ms) it stays up; null for the toaster's default.
@@ -107,7 +116,7 @@ final class Toasts
         $toasts[] = [
             'title'       => $title,
             'description' => $description,
-            'color'       => $color,
+            'color'       => in_array( $color, self::COLORS, true ) ? $color : 'info',
         ];
 
         if ( null !== $duration ) {

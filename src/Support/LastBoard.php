@@ -17,8 +17,8 @@ use ArtisanPackUI\Ecommerce\Models\KanbanBoard;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
- * Remembers the board a user last opened, in their session (spec §7.1,
- * open question 2), so the board picker can send them straight back to it.
+ * Remembers the board a user last opened, in their session, so the board
+ * picker can send them straight back to it.
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia

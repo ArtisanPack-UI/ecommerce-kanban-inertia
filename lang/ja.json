@@ -334,5 +334,6 @@
     "Or, to boot the board from your own Inertia entry, set inertia.root_view to your root view and resolve the board pages there:": "または、独自の Inertia エントリからボードを起動するには、inertia.root_view を独自のルートビューに設定し、そこでボードのページを解決してください:",
     "Full front-end setup: :url": "フロントエンドの完全なセットアップ: :url",
     "Which front end will the board use?": "ボードで使用するフロントエンドはどれですか?",
-    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "config/artisanpack/ecommerce-kanban-inertia.php で inertia.stack を :stack に設定するか、--force を付けて再実行してください。"
+    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "config/artisanpack/ecommerce-kanban-inertia.php で inertia.stack を :stack に設定するか、--force を付けて再実行してください。",
+    "Check that inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php points at your :stack entry (:entry by default), or run again with --force.": "config/artisanpack/ecommerce-kanban-inertia.php の inertia.entry が :stack のエントリー（既定は :entry）を指しているか確認するか、--force を付けて再実行してください。"
 }

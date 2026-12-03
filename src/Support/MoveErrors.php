@@ -21,7 +21,7 @@ use Throwable;
 
 /**
  * Turns the engine's refusals of a card move into a translated message for
- * the toast (spec §5.1). The engine's own messages name ids and English
+ * the toast. The engine's own messages name ids and English
  * enum values; these say what happened in the user's language.
  *
  * @package    ArtisanPack_UI

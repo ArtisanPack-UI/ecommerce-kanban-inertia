@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
- * The board's filter bar (spec §7.3), read from the query string.
+ * The board's filter bar, read from the query string.
  *
  * The Inertia counterpart of ecommerce-kanban-livewire's `FiltersCards`. The
  * filters keep the Livewire board's URL parameters, so a filtered board's

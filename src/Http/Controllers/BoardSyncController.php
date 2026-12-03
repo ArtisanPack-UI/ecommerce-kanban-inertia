@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 
 /**
- * Keeps an open board in step with changes made elsewhere (spec §7.7, D9),
+ * Keeps an open board in step with changes made elsewhere,
  * as ecommerce-kanban-livewire's `SyncsBoard` does, without server-side
  * page state: the page holds what it last saw and asks for what changed.
  *

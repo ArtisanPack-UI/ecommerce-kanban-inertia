@@ -30,7 +30,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The card slide-out (spec §7.6, §7.6.1), as ecommerce-kanban-livewire's
+ * The card slide-out, as ecommerce-kanban-livewire's
  * `CardDetail` serves it: the order view, and adding the order to another
  * board (optionally in a chosen column) with `kanbanBoard.update` on that
  * board.

@@ -122,7 +122,12 @@ final class Layout
          *
          * @return array<int, string>
          */
-        $entries = (array) applyFilters( Hooks::VITE_ENTRIES, [ $entry ] );
+        $entries = applyFilters( Hooks::VITE_ENTRIES, [ $entry ] );
+        if ( is_string( $entries ) && '' !== $entries ) {
+            $entries = [ $entries ];
+        }
+
+        $entries = is_array( $entries ) ? $entries : [ $entry ];
 
         return array_values( array_filter( $entries, static fn ( mixed $entry ): bool => is_string( $entry ) && '' !== $entry ) );
     }

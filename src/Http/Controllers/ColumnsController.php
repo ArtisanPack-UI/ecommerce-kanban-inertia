@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Board edit mode (spec §7.9), as ecommerce-kanban-livewire's
+ * Board edit mode, as ecommerce-kanban-livewire's
  * `EditsColumns` does: adding, renaming, recoloring, limiting, reordering
  * and removing columns. Every action needs `kanbanBoard.update`, and goes
  * through the engine's `KanbanColumnService`, whose rule messages come back
