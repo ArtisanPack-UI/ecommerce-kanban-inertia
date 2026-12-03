@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-02
+
+The first stable release of the Inertia port of the ecommerce kanban board: the Composer package and `@artisanpack-ui/ecommerce-kanban-core`. Matches `ecommerce-kanban-livewire` 2.0.0 design. Board pages render in the browser only. They are never server-rendered.
+
 ### Added
 
 - The package scaffold: service provider, config (`artisanpack.ecommerce-kanban-inertia`, with ecommerce-kanban-livewire's keys), the board route group and middleware, the Inertia root view, the install command, the satellite descriptor, the admin menu entry and the demo-store fixture seeder.
@@ -29,3 +33,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Toasts::push()` queues an unknown color as `info` (`Toasts::COLORS`).
 - A `cardActions`, `sharedProps` or `layout.viteEntries` filter that returns something other than an array is ignored, rather than removing the core card actions, the shared props or the root view's entry.
 - Class docblocks no longer cite internal planning notes.
+
+[Unreleased]: https://github.com/ArtisanPack-UI/ecommerce-kanban-inertia/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/ArtisanPack-UI/ecommerce-kanban-inertia/releases/tag/v1.0.0
