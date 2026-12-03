@@ -19,7 +19,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
  * Checks `{resource}.{action}` abilities through the engine's
- * `EcommerceAuthorizer` (spec §6).
+ * `EcommerceAuthorizer`.
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia

@@ -19,7 +19,7 @@ use ArtisanPackUI\Ecommerce\Models\Order;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
- * Builds a card's actions menu (spec §7.2): Open, Move to…, Remove from
+ * Builds a card's actions menu: Open, Move to…, Remove from
  * board, then anything from the `ap.ecommerceKanbanInertia.cardActions`
  * filter.
  *
@@ -110,7 +110,8 @@ final class CardActions
     /**
      * The actions the viewer may take on a card, one per key: a satellite
      * action reusing a built-in key (`open`, `move`, `remove`) doesn't
-     * replace the built-in.
+     * replace the built-in. A filter that returns something other than an
+     * array is ignored, so the built-in actions stay.
      *
      * @since 1.0.0
      *
@@ -145,8 +146,10 @@ final class CardActions
             ],
         ];
 
+        $filtered = applyFilters( self::FILTER, $actions, $order, $column, $this->board );
+
         return ActionList::normalize(
-            applyFilters( self::FILTER, $actions, $order, $column, $this->board ),
+            is_array( $filtered ) ? $filtered : $actions,
             fn ( string $ability ): bool => $this->allows( $ability ),
             [ 'open' => self::OPEN_EVENT, 'move' => self::MOVE_EVENT, 'remove' => self::REMOVE_EVENT ],
         );

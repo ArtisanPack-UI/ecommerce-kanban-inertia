@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * URLs of the ecommerce admin's screens, or null when the admin is not
- * installed (spec §4.2, §5.4).
+ * installed.
  *
  * Either admin serves them: ecommerce-admin-livewire and
  * ecommerce-admin-inertia register the same route names by default, so a

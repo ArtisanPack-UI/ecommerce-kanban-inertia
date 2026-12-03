@@ -75,9 +75,12 @@ class InstallCommand extends Command
     public const ENTRY_FILES = [
         'react' => <<<'TSX'
             import '@artisanpack-ui/ecommerce-kanban-core/kanban.css';
+            import { loadTranslations } from '@artisanpack-ui/ecommerce-kanban-core';
             import { createInertiaApp } from '@inertiajs/react';
             import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-react';
             import { createRoot } from 'react-dom/client';
+
+            loadTranslations();
 
             createInertiaApp({
                 resolve: (name) => resolveEcommerceKanbanPage(name),
@@ -88,9 +91,12 @@ class InstallCommand extends Command
             TSX,
         'vue'   => <<<'TS'
             import '@artisanpack-ui/ecommerce-kanban-core/kanban.css';
+            import { loadTranslations } from '@artisanpack-ui/ecommerce-kanban-core';
             import { createInertiaApp } from '@inertiajs/vue3';
             import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-vue';
             import { createApp, h } from 'vue';
+
+            loadTranslations();
 
             createInertiaApp({
                 resolve: (name) => resolveEcommerceKanbanPage(name),
@@ -267,9 +273,12 @@ class InstallCommand extends Command
     /**
      * Sets `inertia.stack` and `inertia.entry` in the published config.
      *
-     * Only the package defaults are replaced, so a config the host already
-     * changed is left alone (unless `--force` re-published it), with a
-     * warning when it names another stack.
+     * Both keys are written together, and only while both still hold the
+     * package defaults, so a config the host already changed is left alone
+     * (unless `--force` re-published it). When the host already set `stack`
+     * to the chosen stack but left the default entry, the entry is updated
+     * too. A plain `stack` or `entry` value that doesn't match the chosen
+     * stack then gets its own warning; one set with `env()` isn't checked.
      *
      * @since 1.0.0
      *
@@ -286,21 +295,50 @@ class InstallCommand extends Command
         }
 
         $contents = (string) file_get_contents( $path );
-        $updated  = str_replace(
-            [ "'stack'     => 'react',", "'entry'     => 'resources/js/ecommerce-kanban.tsx'," ],
-            [ "'stack'     => '" . $stack . "',", "'entry'     => '" . self::STACK_SETUP[ $stack ]['entry'] . "'," ],
-            $contents,
-        );
+        $entry    = self::STACK_SETUP[ $stack ]['entry'];
+        $defaults = [ "'stack'     => 'react',", "'entry'     => '" . self::STACK_SETUP['react']['entry'] . "'," ];
+        $updated  = $contents;
+
+        if ( str_contains( $contents, $defaults[0] ) && str_contains( $contents, $defaults[1] ) ) {
+            $updated = str_replace( $defaults, [ "'stack'     => '" . $stack . "',", "'entry'     => '" . $entry . "'," ], $contents );
+        } elseif ( 'react' !== $stack && self::literal( $contents, 'stack' ) === $stack && str_contains( $contents, $defaults[1] ) ) {
+            $updated = str_replace( $defaults[1], "'entry'     => '" . $entry . "',", $contents );
+        }
 
         if ( $updated !== $contents ) {
             file_put_contents( $path, $updated );
-
-            return;
         }
 
-        if ( ! str_contains( $contents, "'stack'     => '" . $stack . "'," ) ) {
+        $configuredStack = self::literal( $updated, 'stack' );
+        $configuredEntry = self::literal( $updated, 'entry' );
+
+        if ( null !== $configuredStack && $configuredStack !== $stack ) {
             $this->components->warn( __( 'Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.', [ 'stack' => $stack ] ) );
         }
+
+        if ( null !== $configuredEntry && $configuredEntry !== $entry ) {
+            $this->components->warn( __( 'Check that inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php points at your :stack entry (:entry by default), or run again with --force.', [ 'stack' => $stack, 'entry' => $entry ] ) );
+        }
+    }
+
+    /**
+     * The literal string a published config file gives a key, or null when
+     * the value isn't a plain string (an `env()` call or a constant, say).
+     *
+     * @since 1.0.0
+     *
+     * @param  string  $contents  The config file's contents.
+     * @param  string  $key       The key, such as `stack`.
+     *
+     * @return string|null
+     */
+    protected static function literal( string $contents, string $key ): ?string
+    {
+        if ( 1 !== preg_match( "/'" . preg_quote( $key, '/' ) . "'\s*=>\s*'([^']*)'\s*,/", $contents, $match ) ) {
+            return null;
+        }
+
+        return $match[1];
     }
 
     /**
@@ -372,7 +410,7 @@ class InstallCommand extends Command
     }
 
     /**
-     * Reports what real-time sync needs (spec §7.7, D9).
+     * Reports what real-time sync needs.
      *
      * @since 1.0.0
      *
@@ -383,7 +421,8 @@ class InstallCommand extends Command
         $engineBroadcasts = (bool) config( 'artisanpack.ecommerce.kanban.broadcast', false );
         $broadcaster      = (string) config( 'broadcasting.default', 'null' );
         $hasBroadcaster   = '' !== $broadcaster && ! in_array( $broadcaster, self::INERT_BROADCASTERS, true );
-        $pollInterval     = (int) config( 'artisanpack.ecommerce-kanban-inertia.realtime.poll_interval', 30 );
+        $enabled          = (bool) config( 'artisanpack.ecommerce-kanban-inertia.realtime.enabled', true );
+        $pollInterval     = $enabled ? max( 0, (int) config( 'artisanpack.ecommerce-kanban-inertia.realtime.poll_interval', 30 ) ) : 0;
 
         $this->components->twoColumnDetail(
             'artisanpack.ecommerce.kanban.broadcast',
@@ -391,7 +430,7 @@ class InstallCommand extends Command
         );
         $this->components->twoColumnDetail( __( 'Broadcaster' ), $broadcaster );
 
-        if ( $engineBroadcasts && $hasBroadcaster ) {
+        if ( $enabled && $engineBroadcasts && $hasBroadcaster ) {
             $this->line( '    ' . __( 'Make sure your main script sets up Laravel Echo (window.Echo); the board subscribes to the engine\'s private board channel.' ) );
 
             return;
@@ -400,6 +439,10 @@ class InstallCommand extends Command
         $this->components->warn( $pollInterval > 0
             ? __( 'Real-time sync is off, so boards refresh every :seconds seconds instead.', [ 'seconds' => $pollInterval ] )
             : __( 'Real-time sync and polling are both off, so boards only change on reload.' ) );
+
+        if ( ! $enabled ) {
+            return;
+        }
 
         if ( ! $engineBroadcasts ) {
             $this->line( '    ' . __( 'Turn on broadcasting with ECOMMERCE_KANBAN_BROADCAST=true.' ) );

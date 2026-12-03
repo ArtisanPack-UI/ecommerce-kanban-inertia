@@ -22,7 +22,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Keeps an open board in step with changes made elsewhere (spec §7.7, D9),
+ * Keeps an open board in step with changes made elsewhere,
  * as ecommerce-kanban-livewire's `SyncsBoard` does.
  *
  * When `realtime.enabled` is on and the engine broadcasts

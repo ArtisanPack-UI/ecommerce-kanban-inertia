@@ -4,7 +4,7 @@
  * The React and Vue boards fire these with hooks-js's `doAction()` and
  * `applyFilters()`, so satellites and hosts can extend the board from
  * JavaScript the way the `ap.ecommerceKanbanInertia.*` server hooks extend it
- * from PHP. Feature areas add their names here as they are ported.
+ * from PHP.
  *
  * @since 1.0.0
  */

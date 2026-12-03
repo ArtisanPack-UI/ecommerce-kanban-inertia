@@ -223,6 +223,18 @@ it( 'adds card actions and classes from their filters', function (): void {
             ->where( 'columns.0.cards.0.classes', [ 'shop-rush', 'shop-big' ] ) );
 } );
 
+it( 'keeps the core card actions when the cardActions filter returns something other than an array', function (): void {
+    [ $board ] = makeBoard( [ 1 ] );
+    grantAbilities( [ 'kanbanCard.move', 'kanbanBoard.update' ] );
+    addFilter( Hooks::CARD_ACTIONS, static fn (): mixed => null );
+
+    $this->get( boardUrl( $board ) )
+        ->assertInertia( fn ( Assert $page ) => $page
+            ->where( 'columns.0.cards.0.actions.0.key', 'open' )
+            ->where( 'columns.0.cards.0.actions.1.key', 'move' )
+            ->where( 'columns.0.cards.0.actions.2.key', 'remove' ) );
+} );
+
 it( 'runs boardRendered with what the board shows', function (): void {
     [ $board ] = makeBoard( [ 1, 0 ], [ 'name' => 'Production' ] );
     $seen      = null;

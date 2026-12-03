@@ -23,6 +23,13 @@ it( 'queues toasts in order and hands them out once', function (): void {
     ] )->and( Toasts::pull() )->toBe( [] );
 } );
 
+it( 'queues an unknown color as info', function (): void {
+    Toasts::push( 'purple', 'Odd' );
+    Toasts::pushToast( [ 'title' => 'Also odd', 'color' => 'danger' ] );
+
+    expect( array_column( Toasts::pull(), 'color' ) )->toBe( [ 'info', 'info' ] );
+} );
+
 it( 'drops malformed session entries', function (): void {
     session()->put( Toasts::SESSION_KEY, [ 'not a toast', [ 'title' => 'Kept', 'description' => null, 'color' => 'success' ], [ 'color' => 'error' ] ] );
 

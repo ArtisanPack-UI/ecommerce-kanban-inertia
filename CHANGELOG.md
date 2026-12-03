@@ -19,3 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Automation feedback after a move: one toast naming the automations that ran or failed, from the order timeline, or from the engine's broadcasts while the page is live.
 - Real-time sync: the `realtime` prop (Echo on the engine's private board channel, or polling every `realtime.poll_interval` seconds), the board's polling fingerprints, the targeted card refresh, the connection indicator's labels, and `routeBoardEvent()`, `diffSignatures()` and `connectionState()` in `-core`.
 - `Support\Toasts` toasts can carry a `duration`.
+- The documentation (#8), written to the org docs standard: installation for React and Vue, usage, the front end, extending, real-time sync, localization, accessibility, and a full reference of configuration, hooks, commands, routes, the PHP API and the `-core` exports. Matches `ecommerce-kanban-livewire` 2.0.0 design.
+- Board pages are never server-rendered: the board's Inertia middleware turns `inertia.ssr.enabled` off while a board request runs (restoring it afterwards) and, on Inertia 3, excludes the board's paths from the SSR gateway, so a host that uses SSR for its own pages doesn't send board pages to its SSR server.
+
+### Fixed
+
+- The install command writes `inertia.stack` and `inertia.entry` together, only while both hold the defaults, updates the entry when the stack was already set by hand, and warns about each plain value that doesn't match the stack (not values set with `env()`). Its real-time check honors `realtime.enabled`, and the entry files it prints call `loadTranslations()`.
+- The root view's `<title>` carries `data-inertia` as well as `inertia`, so Inertia 3's head manager replaces it.
+- `Toasts::push()` queues an unknown color as `info` (`Toasts::COLORS`).
+- A `cardActions`, `sharedProps` or `layout.viteEntries` filter that returns something other than an array is ignored, rather than removing the core card actions, the shared props or the root view's entry.
+- Class docblocks no longer cite internal planning notes.

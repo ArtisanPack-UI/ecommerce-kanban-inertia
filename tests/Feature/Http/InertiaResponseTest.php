@@ -3,6 +3,9 @@
 declare( strict_types=1 );
 
 use ArtisanPackUI\EcommerceKanbanInertia\Support\Toasts;
+use Illuminate\Support\Facades\Http;
+use Inertia\Inertia;
+use Inertia\Ssr\ExcludesSsrPaths;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach( function (): void {
@@ -63,6 +66,58 @@ it( 'lets the sharedProps filter add props', function (): void {
     removeAllFilters( 'ap.ecommerceKanbanInertia.sharedProps' );
 } );
 
+it( 'keeps the shared props when the sharedProps filter returns something other than an array', function (): void {
+    addFilter( 'ap.ecommerceKanbanInertia.sharedProps', static fn (): mixed => 'oops' );
+
+    $this->actingAs( makeUser() )
+        ->get( route( 'artisanpack.ecommerce.kanban.boards.index' ) )
+        ->assertInertia( fn ( Assert $page ) => $page->has( 'ecommerceKanban.locale' )->has( 'ecommerceKanban.routes' ) );
+
+    removeAllFilters( 'ap.ecommerceKanbanInertia.sharedProps' );
+} );
+
+it( 'never sends a board page to the SSR server, even when the host renders on the server', function (): void {
+    config( [
+        'inertia.ssr.enabled'              => true,
+        'inertia.ssr.ensure_bundle_exists' => false,
+        'inertia.ssr.url'                  => 'http://ssr.test',
+    ] );
+    Http::preventStrayRequests();
+    Http::fake();
+
+    $this->actingAs( makeUser() )
+        ->get( route( 'artisanpack.ecommerce.kanban.boards.index' ) )
+        ->assertOk();
+
+    Http::assertNothingSent();
+} );
+
+it( 'puts the host\'s SSR setting back after a board request', function (): void {
+    config( [ 'inertia.ssr.enabled' => true ] );
+
+    $this->actingAs( makeUser() )
+        ->get( route( 'artisanpack.ecommerce.kanban.boards.index' ) )
+        ->assertOk();
+
+    expect( config( 'inertia.ssr.enabled' ) )->toBeTrue();
+} );
+
+it( 'keeps board pages off the SSR server when the host decides SSR with Inertia::disableSsr()', function (): void {
+    config( [
+        'inertia.ssr.ensure_bundle_exists' => false,
+        'inertia.ssr.url'                  => 'http://ssr.test',
+    ] );
+    Inertia::disableSsr( static fn (): bool => false );
+    Http::preventStrayRequests();
+    Http::fake();
+
+    $this->actingAs( makeUser() )
+        ->get( route( 'artisanpack.ecommerce.kanban.boards.index' ) )
+        ->assertOk();
+
+    Http::assertNothingSent();
+} )->skip( ! interface_exists( ExcludesSsrPaths::class ), 'Inertia 3 only' );
+
 it( 'renders the first visit into the board root view with the locale, direction and translations', function (): void {
     app()->setLocale( 'es' );
 
@@ -73,6 +128,7 @@ it( 'renders the first visit into the board root view with the locale, direction
 
     expect( $html )->toContain( '<html lang="es" dir="ltr" class="ec-kb-standalone">' )
         ->toContain( '<body class="ec-kb-page">' )
+        ->toContain( '<title inertia data-inertia>' )
         ->toContain( '<script type="application/json" id="ecommerce-kanban-translations">' )
         ->toContain( 'EcommerceKanban\/Boards\/Index' );
 

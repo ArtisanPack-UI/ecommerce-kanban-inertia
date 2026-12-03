@@ -27,7 +27,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The card widget picker (spec §7.8, D6), as ecommerce-kanban-livewire's
+ * The card widget picker, as ecommerce-kanban-livewire's
  * `WidgetPicker` serves it: which widgets a column's cards show, or the
  * board's default for columns that don't choose, in order, with each
  * widget's settings. Every action needs `kanbanBoard.update`.

@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Event;
 use Throwable;
 
 /**
- * The automations panel (spec §7.9, D6), as ecommerce-kanban-livewire's
+ * The automations panel, as ecommerce-kanban-livewire's
  * `AutomationsPanel` serves it: what fires when a card enters or leaves a
  * column.
  *

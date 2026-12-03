@@ -34,7 +34,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title inertia>{{ __( 'Kanban' ) }} &middot; {{ config( 'app.name' ) }}</title>
+    <title inertia data-inertia>{{ __( 'Kanban' ) }} &middot; {{ config( 'app.name' ) }}</title>
     <script type="application/json" id="ecommerce-kanban-translations">{!! Translations::json() !!}</script>
     @if ( [] !== $entries )
         @if ( 'react' === $stack )

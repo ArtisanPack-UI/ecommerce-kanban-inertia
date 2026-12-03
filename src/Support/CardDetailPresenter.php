@@ -26,7 +26,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Str;
 
 /**
- * The card slide-out's order view (spec §7.6), as ecommerce-kanban-livewire's
+ * The card slide-out's order view, as ecommerce-kanban-livewire's
  * `CardDetailPresenter` builds it: a mini order view from the engine's
  * order, its lines, its board assignments, and its timeline. Contact
  * details show to anyone with `order.view`, as on the admin's order screen.

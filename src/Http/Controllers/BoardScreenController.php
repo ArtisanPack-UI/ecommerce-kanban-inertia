@@ -49,7 +49,7 @@ use Inertia\Response;
 class BoardScreenController extends Controller
 {
     /**
-     * The board picker (spec §7.1).
+     * The board picker.
      *
      * Unless `pick=1` is given, it sends the user straight to the board they
      * last opened, or to the only board when there is just one.
@@ -83,7 +83,7 @@ class BoardScreenController extends Controller
     }
 
     /**
-     * A board (spec §7.2): its header, filter bar (read from the query
+     * A board: its header, filter bar (read from the query
      * string), and columns with their first page of cards.
      *
      * A switched-off board is hidden from the picker, so it is missing (404)

@@ -334,5 +334,6 @@
     "Or, to boot the board from your own Inertia entry, set inertia.root_view to your root view and resolve the board pages there:": "Or, to boot the board from your own Inertia entry, set inertia.root_view to your root view and resolve the board pages there:",
     "Full front-end setup: :url": "Full front-end setup: :url",
     "Which front end will the board use?": "Which front end will the board use?",
-    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force."
+    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.",
+    "Check that inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php points at your :stack entry (:entry by default), or run again with --force.": "Check that inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php points at your :stack entry (:entry by default), or run again with --force."
 }

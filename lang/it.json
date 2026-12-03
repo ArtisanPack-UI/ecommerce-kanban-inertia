@@ -334,5 +334,6 @@
     "Or, to boot the board from your own Inertia entry, set inertia.root_view to your root view and resolve the board pages there:": "Oppure, per avviare la bacheca dal tuo entry point Inertia, imposta inertia.root_view sulla tua vista radice e risolvi lì le pagine della bacheca:",
     "Full front-end setup: :url": "Configurazione front-end completa: :url",
     "Which front end will the board use?": "Quale front-end userà la bacheca?",
-    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "Imposta inertia.stack su :stack in config/artisanpack/ecommerce-kanban-inertia.php, oppure esegui di nuovo con --force."
+    "Set inertia.stack to :stack in config/artisanpack/ecommerce-kanban-inertia.php, or run again with --force.": "Imposta inertia.stack su :stack in config/artisanpack/ecommerce-kanban-inertia.php, oppure esegui di nuovo con --force.",
+    "Check that inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php points at your :stack entry (:entry by default), or run again with --force.": "Verifica che inertia.entry in config/artisanpack/ecommerce-kanban-inertia.php punti al tuo entry point :stack (:entry per impostazione predefinita), oppure esegui di nuovo con --force."
 }

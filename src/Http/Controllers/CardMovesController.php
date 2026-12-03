@@ -36,7 +36,7 @@ use Illuminate\Routing\Controller;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Moves cards between and within columns (spec §7.2, D10), as
+ * Moves cards between and within columns, as
  * ecommerce-kanban-livewire's `MovesCards` does.
  *
  * `options()` is the "Move to…" dialog's data, read when it opens and when

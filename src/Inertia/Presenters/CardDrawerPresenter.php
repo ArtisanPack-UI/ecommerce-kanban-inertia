@@ -24,7 +24,7 @@ use ArtisanPackUI\EcommerceKanbanInertia\Support\KanbanRoutes;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
- * The card slide-out (spec §7.6, §7.6.1), as ecommerce-kanban-livewire's
+ * The card slide-out, as ecommerce-kanban-livewire's
  * `CardDetail` renders it (`CardDetailResponse` in
  * `@artisanpack-ui/ecommerce-kanban-core`): the order view, what the viewer
  * may do with the card ("Move to…" with `kanbanCard.move`, "Remove from

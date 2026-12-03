@@ -22,7 +22,7 @@ use ArtisanPackUI\Ecommerce\Models\OrderBoardAssignment;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The cards in a board's columns (spec §7.2, §7.5), read through the
+ * The cards in a board's columns, read through the
  * engine's {@see KanbanCardQuery}: in their manual order, narrowed by the
  * filter bar, with what the default widgets read loaded alongside.
  *
@@ -105,7 +105,7 @@ final class ColumnCardsQuery
     /**
      * A fingerprint of each column's cards on `$board`, keyed by column id,
      * so the polling fallback can tell which columns changed without
-     * presenting them (spec §12), as ecommerce-kanban-livewire's
+     * presenting them, as ecommerce-kanban-livewire's
      * `ColumnCardsQuery::signatures()` does. It hashes each column's cards
      * in display order (position, then `assigned_at` and id), so it changes
      * when a card joins, leaves, or moves within the column (a reorder

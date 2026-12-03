@@ -20,9 +20,9 @@ use ArtisanPackUI\Ecommerce\Models\OrderTimelineEntry;
 use ArtisanPackUI\EcommerceKanbanInertia\Queries\VisibleCards;
 
 /**
- * Tells the person who moved a card which automations ran or failed for it
- * (spec §7.10), in one toast per move however many ran, as
- * ecommerce-kanban-livewire's `ShowsAutomationFeedback` does.
+ * Tells the person who moved a card which automations ran or failed for it,
+ * in one toast per move however many ran, as ecommerce-kanban-livewire's
+ * `ShowsAutomationFeedback` does.
  *
  * The engine runs automations in the move's request and writes a
  * `kanban.automation_fired` or `kanban.automation_failed` timeline entry

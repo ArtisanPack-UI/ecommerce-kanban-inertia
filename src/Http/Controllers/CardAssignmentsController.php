@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Adds orders to a board and removes cards from it (spec §7.2), as
+ * Adds orders to a board and removes cards from it, as
  * ecommerce-kanban-livewire's `ManagesAssignments` does. Every action
  * needs `kanbanBoard.update`.
  *

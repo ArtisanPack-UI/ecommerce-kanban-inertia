@@ -22,7 +22,7 @@ use ArtisanPackUI\EcommerceKanbanInertia\Support\KanbanRoutes;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * The automations panel's data (spec §7.9, D6), as ecommerce-kanban-livewire's
+ * The automations panel's data, as ecommerce-kanban-livewire's
  * `AutomationsPanel` renders it (`AutomationsPanelResponse` in
  * `@artisanpack-ui/ecommerce-kanban-core`): for the whole board every
  * automation; for a column, those moving cards "into this column" and "out
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Collection;
  * Rows carry their switch and delete endpoints only for viewers with
  * `kanbanBoard.update`; "Add" and "Edit" link to the admin's automation
  * forms only when the admin is installed, and without it the panel is
- * list and toggle only (spec open question 1).
+ * list and toggle only.
  *
  * @package    ArtisanPack_UI
  * @subpackage EcommerceKanbanInertia

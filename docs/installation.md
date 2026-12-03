@@ -1,28 +1,28 @@
 ---
 title: Installation
 menu_order: 20
-meta_description: Install the Inertia kanban board for React or Vue, configure it, and run it beside the Livewire board.
+meta_description: Install the Inertia kanban board, publish its config and root view, set up React or Vue, and grant access.
 ---
 
 # Installation
 
-## Requirements
+Everything you need to install the Inertia kanban board and wire it into your application.
 
-- PHP 8.3+
-- Laravel 12 or 13
-- `artisanpack-ui/ecommerce` 1.2+, installed and migrated
-- `inertiajs/inertia-laravel` 2.x or 3.x (installed with the package)
-- Node 20+ and Vite
+- [Requirements](installation/requirements.md): PHP, Laravel, Inertia, the engine, Node, the npm packages and the optional packages the board uses
+- [React](installation/react.md): the npm packages, Vite plugin and entry file for the React pages
+- [Vue](installation/vue.md): the npm packages, Vite plugin and entry file for the Vue pages
+- [Your Own Inertia Entry](installation/own-inertia-entry.md): serve the board from your app's root view and Vite entry
+- [Beside the Livewire Board](installation/beside-livewire.md): run both boards in one app, and move from the Livewire board
 
-## Installing the package
+## Install via Composer
 
 ```bash
 composer require artisanpack-ui/ecommerce-kanban-inertia
 ```
 
-The service provider is discovered automatically. It registers the board with the engine's satellite registry and adds "Kanban" to the engine's admin menu, which the ecommerce admin and cms-framework read.
+The service provider is discovered automatically and registers the board with the engine's satellite registry. The package has no migrations: boards, columns, cards, widgets and automations are the engine's tables, read and written through the engine's services. The engine must be installed and migrated first.
 
-## Running the install command
+## Run the install command
 
 ```bash
 php artisan ecommerce-kanban-inertia:install --stack=react
@@ -30,126 +30,78 @@ php artisan ecommerce-kanban-inertia:install --stack=react
 
 | Option | What it does |
 |---|---|
-| `--stack=react\|vue` | The front end the board pages use. Asked for when omitted; `react` when not interactive. |
-| `--force` | Overwrites a previously published config file and root view. |
+| `--stack=react` or `--stack=vue` | The front end the board pages use. Without it, the command asks, or picks `react` when it can't ask. Any other value fails. |
+| `--force` | Overwrites a config file and root view you published before. |
 
 The command:
 
-1. Publishes the config to `config/artisanpack/ecommerce-kanban-inertia.php` and sets `inertia.stack` and `inertia.entry` for the stack.
-2. Publishes the root view to `resources/views/vendor/ecommerce-kanban-inertia/app.blade.php`.
-3. Prints the npm packages, the Vite entry file and the resolver lines.
-4. Checks the board's requirements: the engine version, whether there is an active board (and how to create one), and real-time sync.
+1. publishes `config/artisanpack/ecommerce-kanban-inertia.php`, with `inertia.stack` and `inertia.entry` set for the stack;
+2. publishes the root view to `resources/views/vendor/ecommerce-kanban-inertia/app.blade.php`;
+3. prints the npm packages, the Vite entry file, the `vite.config.js` line, and the resolver lines for booting from your own entry;
+4. reports the installed `artisanpack-ui/ecommerce` version, and warns when it is older than 1.2.0;
+5. counts the active boards. With none, it says where to create one: the ecommerce admin's board list (when an admin is installed) and the engine's REST route (`POST /api/ecommerce/v1/kanban/boards`);
+6. reports whether real-time sync can work: the engine's `artisanpack.ecommerce.kanban.broadcast` flag and the default broadcaster. When either is missing, it says that boards will poll instead and what to turn on. See [Real-Time Updates](realtime.md).
 
-## Setting up the front end
+The checks only warn. Nothing fails the install, and the command is safe to run again. See [Artisan Commands](reference/commands.md).
 
-### React
+Then follow [React](installation/react.md) or [Vue](installation/vue.md) to install the npm packages and add the Vite entry.
 
-```bash
-npm install @artisanpack-ui/ecommerce-kanban-react @artisanpack-ui/ecommerce-kanban-core @inertiajs/react react react-dom
-npm install --save-dev @vitejs/plugin-react
-```
+## Publishing
 
-```tsx
-// resources/js/ecommerce-kanban.tsx
-import '@artisanpack-ui/ecommerce-kanban-core/kanban.css';
-import { createInertiaApp } from '@inertiajs/react';
-import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-react';
-import { createRoot } from 'react-dom/client';
-
-createInertiaApp({
-    resolve: (name) => resolveEcommerceKanbanPage(name),
-    setup({ el, App, props }) {
-        createRoot(el).render(<App {...props} />);
-    },
-});
-```
-
-### Vue
+| Tag | Publishes to | Use it to |
+| --- | --- | --- |
+| `ecommerce-kanban-inertia-config` | `config/artisanpack/ecommerce-kanban-inertia.php` | Change defaults (the install command does this) |
+| `ecommerce-kanban-inertia-views` | `resources/views/vendor/ecommerce-kanban-inertia` | Change the root view (the install command does this) |
+| `ecommerce-kanban-inertia-lang` | `lang/vendor/ecommerce-kanban` | Override translations |
 
 ```bash
-npm install @artisanpack-ui/ecommerce-kanban-vue @artisanpack-ui/ecommerce-kanban-core @inertiajs/vue3 vue
-npm install --save-dev @vitejs/plugin-vue
+php artisan vendor:publish --tag=ecommerce-kanban-inertia-lang
 ```
 
-```ts
-// resources/js/ecommerce-kanban.ts
-import '@artisanpack-ui/ecommerce-kanban-core/kanban.css';
-import { createInertiaApp } from '@inertiajs/vue3';
-import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-vue';
-import { createApp, h } from 'vue';
+The config loads under `artisanpack.ecommerce-kanban-inertia`:
 
-createInertiaApp({
-    resolve: (name) => resolveEcommerceKanbanPage(name),
-    setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) }).use(plugin).mount(el);
-    },
-});
+```php
+config( 'artisanpack.ecommerce-kanban-inertia.board.route_prefix' ); // 'ecommerce-kanban'
 ```
 
-### Adding the entry to Vite
+The keys match the Livewire board's, except that `layout` names a client layout instead of a Blade view, and the config adds the `inertia` block and `board.route_name_prefix`. Every key is in [Configuration](reference/configuration.md).
 
-```js
-// vite.config.js
-laravel({
-    input: [ 'resources/css/app.css', 'resources/js/app.js', 'resources/js/ecommerce-kanban.tsx' ],
-    refresh: true,
-}),
-```
+The root view loads as `ecommerce-kanban-inertia::app`. The pages themselves live in the React and Vue packages, so there are no page views to publish. Prefer the [extension points](extending.md) to changing the published root view, which won't pick up fixes in later releases. See [Root View](frontend/root-view.md).
 
-### Booting the board from your own Inertia entry
+Translations publish to `lang/vendor/ecommerce-kanban`, the folder ecommerce-kanban-livewire uses, so one set of overrides serves both boards. See [Localization](localization.md).
 
-By default the board renders into its own root view with its own entry, so your app's Inertia setup is untouched. To serve the board from your app's entry instead, point `inertia.root_view` at your root view and resolve the board pages there. Your root view then needs the translations element described in [Front End](frontend.md#the-root-view).
+## Routes
 
-```ts
-import { isEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-core';
-import { resolveEcommerceKanbanPage } from '@artisanpack-ui/ecommerce-kanban-react';
+| Path | Route name | Shows | Ability |
+| --- | --- | --- | --- |
+| `/{route_prefix}` | `artisanpack.ecommerce.kanban.boards.index` | The board picker. Sends the user to their last board, or to the only board. `?pick=1` always shows the list. | `kanbanBoard.viewAny` |
+| `/{route_prefix}/boards/{board}` | `artisanpack.ecommerce.kanban.boards.show` | A board. `?card={order}` opens that card's slide-out. | `kanbanBoard.view` on the board |
 
-createInertiaApp({
-    resolve: (name) => isEcommerceKanbanPage(name) ? resolveEcommerceKanbanPage(name) : resolveAppPage(name),
-    // ...
-});
-```
-
-## Configuration
-
-Publish the config on its own with:
-
-```bash
-php artisan vendor:publish --tag=ecommerce-kanban-inertia-config
-```
-
-The keys match the Livewire board's, plus the `inertia` block and `board.route_name_prefix`. Every key is listed in the [Reference](reference.md#configuration).
+The board screens also call JSON routes under `boards/{board}`. Every route runs `board.middleware` (`[ 'web', 'auth' ]` by default), then the board's mutation limiter and its own Inertia middleware. Every route is a controller action, so `php artisan route:cache` works. Set `board.routes_enabled` to `false` to register your own routes. Every route is listed in [Routes](reference/routes.md).
 
 ## Granting access
 
-The board checks the engine's abilities: `kanbanBoard.viewAny` for the board picker, `kanbanBoard.view` for a board, and the `kanbanBoard.*` and `order.*` abilities for what a board lets you change. Grant them with the `ecommerce.admin` gate or the engine's ability gates:
+The engine denies every ability by default. The board checks `kanbanBoard.viewAny` for the picker, `kanbanBoard.view` for a board, and the `kanbanBoard.*`, `kanbanCard.move` and `order.*` abilities for what a board lets you change. Grant them with the `ecommerce.admin` gate or the engine's individual abilities:
 
 ```php
 use Illuminate\Support\Facades\Gate;
 
-Gate::define( 'ecommerce.admin', fn ( $user ) => $user->is_admin );
+Gate::define( 'ecommerce.admin', fn ( $user ): bool => $user->is_admin );
 ```
 
-With cms-framework installed, the engine's abilities are RBAC permissions: assign the shop-manager role, or individual ecommerce permissions, to your staff.
+With cms-framework installed, the engine's abilities are RBAC permissions: assign the shop-manager role, or individual ecommerce permissions, to your staff. See [Authorization](advanced/authorization.md).
 
-## Running beside the Livewire board
+## Admin menu entry
 
-Both boards use the route names `artisanpack.ecommerce.kanban.*` and the path `/ecommerce-kanban`. To run them in one app (while migrating, or to compare them), give this one its own path and route-name prefix:
+When the routes are on, the board adds a "Kanban" entry (key `kanban`, icon `o-view-columns`) to the engine's `AdminMenuRegistry`, in the `orders` section at position 15, shown to users with `kanbanBoard.viewAny`. The ecommerce admin and the cms-framework admin menus read that registry. A `kanban` entry registered first, such as the Livewire board's, is left alone.
 
-```php
-// config/artisanpack/ecommerce-kanban-inertia.php
-'board' => [
-    'route_prefix'      => 'ecommerce-kanban-inertia',
-    'route_name_prefix' => 'artisanpack.ecommerce.kanban-inertia.',
-    // ...
-],
-```
+## Uninstalling
 
-## Publishing the views and translations
+The board registers itself with the engine's `SatelliteRegistry`. It owns no tables, columns, migrations or product types, so it ships no uninstaller. When the engine marks the satellite uninstalled, the provider wires nothing: no publish tags, views, commands, routes, menu entry or hooks. Only the config and the translations are still registered.
 
-```bash
-php artisan vendor:publish --tag=ecommerce-kanban-inertia-views
-php artisan vendor:publish --tag=ecommerce-kanban-inertia-lang
-```
+## Next steps
 
-Translations publish to `lang/vendor/ecommerce-kanban`, the folder the Livewire board uses, so one set of overrides serves both.
+- [React](installation/react.md) or [Vue](installation/vue.md): required before the board renders
+- [Configuration](reference/configuration.md): every key you can tune
+- [Real-Time Updates](realtime.md): live boards with Echo
+- [Getting Started](getting-started.md): the shortest path to a working board

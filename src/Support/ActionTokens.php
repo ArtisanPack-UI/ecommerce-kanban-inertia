@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 
 /**
  * Mints and consumes the one-time tokens that guard the board's destructive
- * actions — removing a card from a board, removing a column (spec §6) — the
+ * actions — removing a card from a board, removing a column — the
  * same way the ecommerce admin guards its own.
  *
  * A token is minted when the confirmation opens and sent back with the

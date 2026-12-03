@@ -20,7 +20,7 @@ use ArtisanPackUI\Ecommerce\Registries\PromotionConditionRegistry;
 use Throwable;
 
 /**
- * What the board shows of its automations (spec §7.9, §7.10): how many
+ * What the board shows of its automations: how many
  * active automations fire into each column, trigger labels from the
  * engine's `KanbanAutomationRegistry`, and a one-line conditions summary,
  * as ecommerce-kanban-livewire's `Automations` reads them.

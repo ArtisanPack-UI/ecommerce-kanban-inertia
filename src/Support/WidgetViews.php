@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 
 /**
  * Presents one widget payload from the engine's `KanbanCardRenderer` for the
- * React and Vue cards (spec §7.5).
+ * React and Vue cards.
  *
  * The Livewire board renders a widget with the Blade view a satellite
  * registered for its key, or the generic badge. Here the front end draws it:

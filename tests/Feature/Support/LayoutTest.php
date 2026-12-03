@@ -99,6 +99,18 @@ it( 'loads the board\'s entry, filterable with layout.viteEntries', function ():
     expect( Layout::viteEntries() )->toBe( [ 'resources/css/app.css', 'resources/js/ecommerce-kanban.tsx' ] );
 } );
 
+it( 'loads the board\'s entry when layout.viteEntries returns something other than an array', function (): void {
+    addFilter( Hooks::VITE_ENTRIES, static fn (): mixed => null );
+
+    expect( Layout::viteEntries() )->toBe( [ 'resources/js/ecommerce-kanban.tsx' ] );
+} );
+
+it( 'takes a single entry path returned as a string from layout.viteEntries', function (): void {
+    addFilter( Hooks::VITE_ENTRIES, static fn (): string => 'resources/js/my-board.tsx' );
+
+    expect( Layout::viteEntries() )->toBe( [ 'resources/js/my-board.tsx' ] );
+} );
+
 it( 'loads the filtered entries in the root view, and nothing when the filter empties them', function (): void {
     grantAbilities( [ 'kanbanBoard.viewAny' ] );
     $this->withVite();
