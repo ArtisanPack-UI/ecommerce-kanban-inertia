@@ -16,6 +16,24 @@ export interface KanbanToast {
   title: string;
   description: string | null;
   color: 'success' | 'warning' | 'error' | 'info';
+  /** How long (ms) it stays up; the toaster's default when absent. */
+  duration?: number;
+}
+
+/**
+ * The layout a board page renders in (`Support\Layout`).
+ *
+ * @since 1.0.0
+ */
+export interface KanbanLayout {
+  /**
+   * The layout's name: `standalone`, `admin`, or a name a host registered
+   * in the `layouts` registry. Draw the standalone layout for a name with
+   * nothing registered.
+   */
+  name: string;
+  /** The board picker URL the brand links to; null leaves the brand unlinked. */
+  pickerUrl: string | null;
 }
 
 /**
@@ -35,6 +53,8 @@ export interface EcommerceKanbanSharedProps {
     /** The board picker URL. */
     base: string;
   };
+  /** The layout the page renders in. */
+  layout: KanbanLayout;
   /** Toasts to show once, queued by the previous request. */
   toasts: KanbanToast[];
   /** Keys added by the `ap.ecommerceKanbanInertia.sharedProps` filter. */

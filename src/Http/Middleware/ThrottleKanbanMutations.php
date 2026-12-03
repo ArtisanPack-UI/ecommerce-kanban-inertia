@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Runs the board's writes through the engine's `ecommerce.admin.mutate`
- * limiter (spec §5.2; 120 a minute per user by default).
+ * limiter (120 a minute per user by default).
  *
  * Registered on every board route as `ecommerce-kanban-inertia.throttle`. A
  * request that changes data (any method but GET, HEAD and OPTIONS) costs

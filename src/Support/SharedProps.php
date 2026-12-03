@@ -68,6 +68,7 @@ final class SharedProps
                 'namePrefix' => KanbanRoutes::prefix(),
                 'base'       => KanbanRoutes::has( 'boards.index' ) ? KanbanRoutes::url( 'boards.index' ) : url( KanbanRoutes::pathPrefix() ),
             ],
+            'layout'    => Layout::props(),
             'toasts'    => Toasts::pull(),
         ];
 
@@ -83,6 +84,8 @@ final class SharedProps
          *
          * @return array<string, mixed>
          */
-        return (array) applyFilters( self::FILTER, $props, $request );
+        $filtered = applyFilters( self::FILTER, $props, $request );
+
+        return is_array( $filtered ) ? $filtered : $props;
     }
 }

@@ -136,7 +136,7 @@ class EcommerceKanbanInertiaServiceProvider extends ServiceProvider
     }
 
     /**
-     * The descriptor this package registers with the engine (spec §14).
+     * The descriptor this package registers with the engine.
      *
      * The board stores its boards, columns, automations, and assignments in
      * the engine's kanban tables, so it owns no tables, columns, migrations,
@@ -290,7 +290,7 @@ class EcommerceKanbanInertiaServiceProvider extends ServiceProvider
     }
 
     /**
-     * Adds "Kanban" to the engine's admin menu (spec §5.4), which the admin
+     * Adds "Kanban" to the engine's admin menu, which the admin
      * and cms-framework menus read. Left out when the routes are off, since
      * the entry would have nowhere to go, and when ecommerce-kanban-livewire
      * already added it.

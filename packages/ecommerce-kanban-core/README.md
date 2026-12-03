@@ -12,6 +12,8 @@ Shared code for the ArtisanPack UI ecommerce kanban board's React and Vue front 
 
 It is published from the [`artisanpack-ui/ecommerce-kanban-inertia`](https://github.com/ArtisanPack-UI/ecommerce-kanban-inertia) repo and shares its version number with the Composer package and with `@artisanpack-ui/ecommerce-kanban-react` and `@artisanpack-ui/ecommerce-kanban-vue`. You normally install it alongside one of those.
 
+Matches `ecommerce-kanban-livewire` 2.0.0 design.
+
 ## Installation
 
 ```bash
